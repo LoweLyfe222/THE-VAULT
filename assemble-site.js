@@ -111,4 +111,5 @@ replaceExact("status.textContent='Select your size and add to THE VAULT cart.';"
   populate();
   status.textContent='Select your size and add to THE VAULT cart.';`);
 replaceExact("size:o.dataset.size||'Standard',price:", "size:[o.dataset.color,o.dataset.size||'Standard'].filter(Boolean).join(' / '),image:o.dataset.image||p.image,price:");
+replaceExact("photo.src=matched?.image||x.image;", "photo.src=x.image||matched?.image;");
 fs.writeFileSync(output,variantHtml);
