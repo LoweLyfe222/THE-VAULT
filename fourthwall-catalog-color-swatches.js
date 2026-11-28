@@ -10,7 +10,7 @@
  const nameOf=p=>String(p?.name||p?.title||'').trim();
  const variants=p=>Array.isArray(p?.variants)?p.variants:[];
  const isApparel=p=>/shirt|tee|hoodie|sweatshirt|long sleeve|crewneck|tank|top/i.test([nameOf(p),p?.category?.name,p?.type].filter(Boolean).join(' '));
- const catalog=new Map();
+ const catalog=new Map();window.vaultSelectedColors=new Map();
  function mount(){
   const grid=document.querySelector('#productGrid');if(!grid)return;
   const cards=[...grid.querySelectorAll('article')];
@@ -41,6 +41,7 @@
       e.preventDefault();e.stopPropagation();
       for(const x of wrapper.querySelectorAll('button')){x.style.borderColor='#888';x.setAttribute('aria-pressed','false');}
       b.style.borderColor='#d4af37';b.setAttribute('aria-pressed','true');
+      window.vaultSelectedColors.set(nameOf(p),name);
       const v=vs.find(x=>colorOf(x)===name&&imgOf(x));
       const variantImg=imgOf(v);
       if(variantImg)img.src=variantImg;
