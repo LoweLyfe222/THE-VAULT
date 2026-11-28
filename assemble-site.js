@@ -93,7 +93,7 @@ fs.writeFileSync(output, finalHtml);
 let variantHtml=fs.readFileSync(output,'utf8');
 function replaceExact(a,b){if(variantHtml.split(a).length!==2)throw Error('Variant patch anchor mismatch: '+a.slice(0,80));variantHtml=variantHtml.replace(a,b);}
 replaceExact("const sel=$('vault-size-select'),status=$('vault-size-status');if(!sel)return;", "const sel=$('vault-size-select'),status=$('vault-size-status');if(!sel)return; const add=$('vault-add-selection');add.disabled=true;");
-replaceExact("sel.replaceChildren();variants.forEach(v=>{", `const colorOf=v=>String(v.attributes?.color?.name||v.attributes?.colour?.name||v.attributes?.color||'');
+replaceExact("sel.replaceChildren();variants.forEach(v=>{", `const colorOf=v=>String(v.attributes?.color?.name||v.attributes?.color?.value||v.attributes?.colour?.name||v.options?.color?.name||v.options?.color||v.colorName||v.attributes?.color||'');
   const colors=[...new Set(variants.map(colorOf).filter(Boolean))];
   const imageOf=v=>v?.images?.[0]?.url||v?.image?.url||v?.imageUrl||'';
   const requested=window.vaultSelectedColors?.get(p.name);
@@ -102,7 +102,7 @@ replaceExact("sel.replaceChildren();variants.forEach(v=>{", `const colorOf=v=>St
   const picture=body.querySelector('img');
   function populate(){
   sel.replaceChildren();variants.filter(v=>!color||colorOf(v)===color).forEach(v=>{`);
-replaceExact("o.dataset.size=v.attributes?.size?.name||v.name||'One size';", "o.dataset.size=v.attributes?.size?.name||v.name||'One size';o.dataset.color=colorOf(v);o.dataset.image=imageOf(v);");
+replaceExact("o.dataset.size=v.attributes?.size?.name||v.name||'One size';\n   o.dataset.price=", "o.dataset.size=v.attributes?.size?.name||v.name||'One size';o.dataset.color=colorOf(v);o.dataset.image=imageOf(v);\n   o.dataset.price=");
 replaceExact("status.textContent='Select your size and add to THE VAULT cart.';", `add.disabled=!sel.value;
   const v=variants.find(v=>v.id===sel.value);if(picture&&imageOf(v))picture.src=imageOf(v);
   }
