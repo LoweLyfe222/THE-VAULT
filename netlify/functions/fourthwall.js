@@ -1,5 +1,5 @@
 // Netlify Functions: proxy to Fourthwall Storefront API.
-const BASE = 'https://storefront-api.fourthwall.com/api/public/v1.0';
+const BASE = 'https://storefront-api.fourthwall.com/v1';
 exports.handler = async (event) => {
   const method = event.httpMethod || 'GET';
   if (!['GET', 'POST'].includes(method)) return {statusCode:405,body:JSON.stringify({error:'Method not allowed'})};
