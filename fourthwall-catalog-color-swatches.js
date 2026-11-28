@@ -1,7 +1,7 @@
 // THE VAULT — catalog-wide Fourthwall color swatches, staging only.
 // Read-only: no prices, checkout links, or existing product click behavior are changed.
 (()=>{'use strict';
- const API='/.netlify/functions/fourthwall?fwpath=%2Fproducts&currency=USD';
+ const API='/.netlify/functions/fourthwall?fwpath=%2Fcollections%2Fall%2Fproducts&currency=USD';
  const normalize=s=>String(s||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLowerCase();
  const urlOf=x=>{const u=typeof x==='string'?x:x?.url||x?.src||x?.imageUrl;return typeof u==='string'&&/^https:\/\//.test(u)?u:'';};
  const imgOf=p=>[p?.images?.[0],p?.image,p?.imageUrl,p?.thumbnailUrl,p?.variants?.[0]?.images?.[0]].map(urlOf).find(Boolean)||'';
