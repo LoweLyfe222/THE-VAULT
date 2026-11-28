@@ -5,7 +5,7 @@
   const ID = 'c8f9f9eb-1a23-434e-8ef7-234da65aa7be';
   const CATEGORY = 'SURVYVAL Clothing Brand & Apparel';
   const KEY = 'vault-teetee-survyval';
-  const API = '/.netlify/functions/fourthwall?fwpath=%2Fproducts&currency=USD';
+  const API = '/.netlify/functions/fourthwall?fwpath=%2Fcollections%2Fall%2Fproducts&currency=USD';
   const STORE = 'https://the-vault-bit-shop.fourthwall.com';
   const pick = (...v) => v.find(x => typeof x === 'string' && x.startsWith('https://')) || '';
   const photo = p => {
