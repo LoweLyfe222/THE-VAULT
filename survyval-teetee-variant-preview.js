@@ -78,7 +78,11 @@
       const roots=[data?.products,data?.results,data?.items,data?.data?.products,data?.data?.items,data?.data,data];
       const list=roots.find(Array.isArray)||roots.map(x=>x?.items||x?.results).find(Array.isArray)||[];
       const p=list.find(x=>String(x.id||x.productId||x.uuid||'')===ID);
-      if(!p)return;mount(p);
+      if(!p)return;
+      mount(p);
+      const grid=document.querySelector('#productGrid');
+      if(grid)new MutationObserver(()=>{if(!document.getElementById(KEY))mount(p);}).observe(grid,{childList:true});
+      else {const observer=new MutationObserver(()=>{const g=document.querySelector('#productGrid');if(g){observer.disconnect();mount(p);new MutationObserver(()=>{if(!document.getElementById(KEY))mount(p);}).observe(g,{childList:true});}});observer.observe(document.body,{childList:true,subtree:true});}
     }catch(e){/* Fail closed; no guessed listings or variants. */}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
