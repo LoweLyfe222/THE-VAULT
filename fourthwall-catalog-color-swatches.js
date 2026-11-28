@@ -20,7 +20,8 @@
    const matches=[...catalog.values()].filter(p=>labels.includes(normalize(nameOf(p))));
    if(matches.length!==1)continue; // Refuse ambiguous name matches.
    const p=matches[0],vs=variants(p),names=[...new Set(vs.map(colorOf).filter(Boolean))];
-   if(names.length<2||!isApparel(p))continue;
+   if(names.length<2)continue;
+   if(names.some(name=>!vs.some(v=>colorOf(v)===name&&imgOf(v))))continue;
    const img=card.querySelector('img');if(!img)continue;
    card.dataset.vaultLiveSwatches='1';
    const wrapper=document.createElement('div');wrapper.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px';
@@ -33,9 +34,9 @@
       e.preventDefault();e.stopPropagation();
       for(const x of wrapper.querySelectorAll('button')){x.style.borderColor='#888';x.setAttribute('aria-pressed','false');}
       b.style.borderColor='#d4af37';b.setAttribute('aria-pressed','true');
-      const v=vs.find(x=>colorOf(x)===name);
+      const v=vs.find(x=>colorOf(x)===name&&imgOf(x));
       const variantImg=imgOf(v);
-      img.src=variantImg||original;
+      if(variantImg)img.src=variantImg;
       caption.textContent='Preview color: '+name+' — confirm selection at checkout';
     });
     wrapper.append(b);
