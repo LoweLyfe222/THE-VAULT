@@ -56,11 +56,17 @@
       function refresh(){
         const match=variants(p).find(v=>{const o=options(v);return (!c.length || (o.color||o.colour||v.color||v.colorName)===selectedColor)&&(!s.length||(o.size||v.size)===selectedSize);});
         const u=photo(match);if(u)preview.src=u;
-        const ready=(!c.length||!!selectedColor)&&(!s.length||!!selectedSize);
+        const ready=!!match;
+        if(!u)preview.removeAttribute('src');
+        checkout.setAttribute('aria-disabled',String(!ready));
+        checkout.onclick=e=>{if(!ready)e.preventDefault();};
         checkout.style.opacity=ready?'1':'.5';checkout.style.pointerEvents=ready?'auto':'none';
       }
-      group('Choose color',c,v=>selectedColor=v);
-      group('Choose size',s,v=>selectedSize=v);
+      if(c.length===1)selectedColor=c[0];
+      if(c.length>1)group('Choose color',c,v=>{selectedColor=v;selectedSize='';updateSizes();});
+      const sizePanel=el('div');panel.append(sizePanel);
+      function updateSizes(){sizePanel.replaceChildren();const available=[...new Set(variants(p).filter(v=>!c.length||(options(v).color||options(v).colour||v.color||v.colorName)===selectedColor).map(v=>options(v).size||v.size).filter(Boolean))];for(const size of available){const b=el('button',size);b.type='button';b.onclick=()=>{selectedSize=size;for(const x of sizePanel.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));refresh();};sizePanel.append(b);}}
+      updateSizes();
       const note=el('p','Fourthwall must confirm your selected color and size at checkout. This preview does not submit a variant to the cart.');
       note.style.cssText='font-size:12px;color:#bbb;line-height:1.5';panel.append(checkout,note);overlay.append(panel);overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};document.body.append(overlay);refresh();close.focus();
     });
