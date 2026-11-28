@@ -14,8 +14,15 @@
  function mount(){
   const grid=document.querySelector('#productGrid');if(!grid)return;
   const cards=[...grid.querySelectorAll('article')];
+   // Prefer the existing priced catalog card over supplemental preview cards for the same verified product.
+   for(const p of catalog.values()){
+    const n=normalize(nameOf(p));
+    const duplicates=cards.filter(card=>[...card.querySelectorAll('strong,h2,h3')].some(x=>normalize(x.textContent)===n));
+    const original=duplicates.find(card=>/view details/i.test(card.textContent)&&/from\s*\$/i.test(card.textContent));
+    if(original)for(const card of duplicates){if(card!==original&&/see price at checkout|view shirt, colors & sizes/i.test(card.textContent)){card.hidden=true;card.style.setProperty('display','none','important');}}
+   }
   for(const card of cards){
-   if(card.dataset.vaultLiveSwatches==='1')continue;
+   if(card.hidden||card.dataset.vaultLiveSwatches==='1')continue;
    const labels=[...card.querySelectorAll('strong,h2,h3')].map(x=>normalize(x.textContent)).filter(Boolean);
    const matches=[...catalog.values()].filter(p=>labels.includes(normalize(nameOf(p))));
    if(matches.length!==1)continue; // Refuse ambiguous name matches.
