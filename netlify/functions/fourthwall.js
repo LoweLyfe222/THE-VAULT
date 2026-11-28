@@ -5,7 +5,8 @@ exports.handler = async (event) => {
   if (!['GET', 'POST'].includes(method)) return {statusCode:405,body:JSON.stringify({error:'Method not allowed'})};
   const token = process.env.FOURTHWALL_STOREFRONT_TOKEN;
   if (!token) return {statusCode:503,headers:{'Content-Type':'application/json'},body:JSON.stringify({error:'Fourthwall Storefront token not configured for this deploy context'})};
-  const tail = (event.queryStringParameters || {}).fwpath || '';
+  let tail = (event.queryStringParameters || {}).fwpath || '';
+  if (tail === '/products') tail = '/collections/all/products';
   if (!/^\/(?:products(?:\/[^/?]+)?|collections(?:\/[^/?]+(?:\/products)?)?|carts(?:\/[^/?]+(?:\/(?:add|remove|change))?)?|shop)(?:\?.*)?$/.test(tail))
     return {statusCode:404,headers:{'Content-Type':'application/json'},body:JSON.stringify({error:'Unsupported storefront path'})};
   const url = new URL(BASE + tail);

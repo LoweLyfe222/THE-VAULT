@@ -86,6 +86,30 @@ console.log('THE VAULT Google search title and description updated; V053 parts a
 // Add one approved product card without changing the original catalog or checkout.
 let finalHtml = fs.readFileSync(output, 'utf8');
 if (!finalHtml.includes('</body>')) throw new Error('Missing closing body tag');
-finalHtml = finalHtml.replace('</body>', '<script defer src="/estoy-long-sleeve.js"></script><script defer src="/construction-series-second.js"></script><script defer src="/meditating-monkey-royal-crown.js"></script><script defer src="/survyval-mad-max.js"></script><script defer src="/survyval-shottas-stairway.js"></script><script defer src="/survyval-shottas-final.js"></script><script defer src="/survyval-land-shark.js"></script><script defer src="/survyval-land-shark-overlook.js"></script><script defer src="/survyval-land-shark-sakura.js"></script><script defer src="/storyboard-shop-all-scroll.js"></script></body>');
+finalHtml = finalHtml.replace('</body>', '<script defer src="/estoy-long-sleeve.js"></script><script defer src="/construction-series-second.js"></script><script defer src="/meditating-monkey-royal-crown.js"></script><script defer src="/survyval-mad-max.js"></script><script defer src="/survyval-shottas-stairway.js"></script><script defer src="/survyval-shottas-final.js"></script><script defer src="/survyval-land-shark.js"></script><script defer src="/survyval-land-shark-overlook.js"></script><script defer src="/survyval-land-shark-sakura.js"></script><script defer src="/survyval-teetee-variant-preview.js"></script><script defer src="/fourthwall-catalog-color-swatches.js"></script><script defer src="/storyboard-shop-all-scroll.js"></script></body>');
 fs.writeFileSync(output, finalHtml);
 
+
+let variantHtml=fs.readFileSync(output,'utf8');
+function replaceExact(a,b){if(variantHtml.split(a).length!==2)throw Error('Variant patch anchor mismatch: '+a.slice(0,80));variantHtml=variantHtml.replace(a,b);}
+replaceExact("const sel=$('vault-size-select'),status=$('vault-size-status');if(!sel)return;", "const sel=$('vault-size-select'),status=$('vault-size-status');if(!sel)return; const add=$('vault-add-selection');add.disabled=true;");
+replaceExact("sel.replaceChildren();variants.forEach(v=>{", `const colorOf=v=>String(v.attributes?.color?.name||v.attributes?.color?.value||v.attributes?.colour?.name||v.options?.color?.name||v.options?.color||v.colorName||v.attributes?.color||'');
+  const colors=[...new Set(variants.map(colorOf).filter(Boolean))];
+  const imageOf=v=>v?.images?.[0]?.url||v?.image?.url||v?.imageUrl||'';
+  const requested=window.vaultSelectedColors?.get(p.name);
+  let color=colors.includes(requested)?requested:colors[0];
+  const body=$('vault-live-body');
+  const picture=body.querySelector('img');
+  function populate(){
+  sel.replaceChildren();variants.filter(v=>!color||colorOf(v)===color).forEach(v=>{`);
+replaceExact("o.dataset.size=v.attributes?.size?.name||v.name||'One size';\n   o.dataset.price=", "o.dataset.size=v.attributes?.size?.name||v.name||'One size';o.dataset.color=colorOf(v);o.dataset.image=imageOf(v);\n   o.dataset.price=");
+replaceExact("status.textContent='Select your size and add to THE VAULT cart.';", `add.disabled=!sel.value;
+  const v=variants.find(v=>v.id===sel.value);if(picture&&imageOf(v))picture.src=imageOf(v);
+  }
+  if(colors.length>1){const label=document.createElement('label');label.textContent='CHOOSE COLOR';const picker=document.createElement('select');picker.className='vault-commerce-select';picker.setAttribute('aria-label','Choose color');for(const name of colors){const o=document.createElement('option');o.value=name;o.textContent=name;picker.append(o);}picker.value=color;picker.onchange=()=>{color=picker.value;populate();};sel.parentElement.prepend(label,picker);}
+  sel.onchange=()=>{const v=variants.find(v=>v.id===sel.value);if(picture&&imageOf(v))picture.src=imageOf(v);add.disabled=!v;};
+  populate();
+  status.textContent='Select your size and add to THE VAULT cart.';`);
+replaceExact("size:o.dataset.size||'Standard',price:", "size:[o.dataset.color,o.dataset.size||'Standard'].filter(Boolean).join(' / '),image:o.dataset.image||p.image,price:");
+replaceExact("photo.src=matched?.image||x.image;", "photo.src=x.image||matched?.image;");
+fs.writeFileSync(output,variantHtml);
