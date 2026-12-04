@@ -139,3 +139,10 @@ fs.writeFileSync(output,variantHtml);
    }
  `);
  fs.writeFileSync(output,angelPage);
+
+ // Remove the legacy Signature Angel record from liveCatalog itself, not DEFAULT_PRODUCTS.
+ let duplicatePage=fs.readFileSync(output,'utf8');
+ const legacyAngelRecord='{"name": "Signature Angel Heavyweight Hoodie", "brand": 0, "category": "hoodies", "price": 69.99, "image": "/assets/signature-angel-original.webp", "signature": true},';
+ if(duplicatePage.split(legacyAngelRecord).length!==2)throw Error('Legacy Angel record mismatch');
+ duplicatePage=duplicatePage.replace(legacyAngelRecord,'');
+ fs.writeFileSync(output,duplicatePage);
