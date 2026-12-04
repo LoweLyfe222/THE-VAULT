@@ -116,21 +116,13 @@ fs.writeFileSync(output,variantHtml);
 
 
 
- // Hide legacy price-less preview cards only, leaving live products intact.
- const hideLegacy = `<script>(function(){
- function clean(){
- for(const b of document.querySelectorAll('a,button')){
- if(!/^VIEW T-SHIRT\\s*[→]?$/i.test(b.textContent.trim()))continue;
- let p=b.parentElement;
- while(p&&p!==document.body){
- if(/Original approved T-shirt design/i.test(p.textContent)&&/VIEW LIVE PRICE/i.test(p.textContent)&&p.querySelectorAll('img').length===1){p.style.setProperty('display','none','important');break;}
- p=p.parentElement;
- }
- }
- }
- const observer=new MutationObserver(clean);
- observer.observe(document.body,{childList:true,subtree:true});
- clean();
- })();</script>`;
- const current=fs.readFileSync(output,'utf8');
- fs.writeFileSync(output,current.replace('</body>',hideLegacy+'</body>'));
+
+ // Published catalog owns the storefront; retire legacy preview cards once it loads.
+ let cleanHtml=fs.readFileSync(output,'utf8');
+ const edits=[
+ ["const explicitlyMapped=listing.find(x=>x.slug===storedMap[old.id]);","const explicitlyMapped=listing.find(x=>x.slug===storedMap[old.id]);"],
+ ["image:old.mockup||old.image,price:Number(match.variants","image:match.images?.[0]?.url||old.mockup||old.image,price:Number(match.variants"],
+ ["if(changed)renderProducts();","for(const old of DEFAULT_PRODUCTS.filter(p=>p.id>=1001&&p.id<=1020))window.vaultReplacedOriginalIds.add(old.id); renderProducts();"]
+ ];
+ for(const [a,b] of edits){if(cleanHtml.split(a).length!==2)throw Error('Catalog cleanup anchor mismatch: '+a);cleanHtml=cleanHtml.replace(a,b);}
+ fs.writeFileSync(output,cleanHtml);
