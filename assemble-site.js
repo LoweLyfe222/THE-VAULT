@@ -113,3 +113,24 @@ replaceExact("status.textContent='Select your size and add to THE VAULT cart.';"
 replaceExact("size:o.dataset.size||'Standard',price:", "size:[o.dataset.color,o.dataset.size||'Standard'].filter(Boolean).join(' / '),image:o.dataset.image||p.image,price:");
 replaceExact("photo.src=matched?.image||x.image;", "photo.src=x.image||matched?.image;");
 fs.writeFileSync(output,variantHtml);
+
+
+ // Resolve preview duplicates only against unique published tee matches.
+ let dedupHtml=fs.readFileSync(output,'utf8');
+ const oldMatch="const match=explicitlyMapped || (scored.length===1?scored[0].x:null);";
+ const newMatch=`const teeListing=listing.filter(x=>/\\b(tee|t[ -]?shirt|shirt)\\b/i.test(x.name||x.title||'')&&!/hoodie|sweatshirt|long sleeve/i.test(x.name||x.title||''));
+ const canonical=s=>norm(s).replace(/\\b(t shirt|tshirt|tee|shirt|unisex|classic fit|heavyweight)\\b/g,' ').replace(/\\s+/g,' ').trim();
+ const exact=teeListing.filter(x=>canonical(x.name||x.title)===canonical(old.name));
+ const match=explicitlyMapped || (exact.length===1?exact[0]:null) || (scored.length===1&&teeListing.includes(scored[0].x)?scored[0].x:null);`;
+ const oldUsed="if(!match?.slug||used.has(match.slug))continue;";
+ const newUsed=`if(!match?.slug)continue;
+ if(used.has(match.slug)){
+ const existing=liveCatalog.find(p=>p.slug===match.slug);
+ if(existing){window.vaultReplacedOriginalIds.add(old.id);window.vaultFourthwallReplacement.set(old.id,existing);changed++;}
+ continue;
+ }`;
+ for(const [a,b] of [[oldMatch,newMatch],[oldUsed,newUsed]]){
+ if(dedupHtml.split(a).length!==2)throw Error('Duplicate preview patch anchor mismatch');
+ dedupHtml=dedupHtml.replace(a,b);
+ }
+ fs.writeFileSync(output,dedupHtml);
