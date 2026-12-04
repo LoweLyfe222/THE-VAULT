@@ -127,22 +127,15 @@ fs.writeFileSync(output,variantHtml);
  for(const [a,b] of edits){if(cleanHtml.split(a).length!==2)throw Error('Catalog cleanup anchor mismatch: '+a);cleanHtml=cleanHtml.replace(a,b);}
  fs.writeFileSync(output,cleanHtml);
 
- // Keep one purchasable Signature Angel hoodie, preserving its curated position.
+ // Use published catalog listings only for these two products.
  let angelPage=fs.readFileSync(output,'utf8');
+ angelPage=angelPage.replace('</head>','<style>.fw-survyval-feature,#vault-estoy-long-sleeve{display:none!important}</style></head>');
+ // Retire the curated legacy Angel card only after the published catalog is available.
  const angelAnchor="const name=item.name||item.title||'Fourthwall product';";
  if(angelPage.split(angelAnchor).length!==2)throw Error('Signature Angel catalog anchor mismatch');
  angelPage=angelPage.replace(angelAnchor,angelAnchor+`
-   if(/^(?:SURVYVAL\s*\|\s*)?Signature Angel Heavyweight Hoodie$/i.test(name.trim())){
-    const existing=liveCatalog.find(p=>p.signature===true&&p.category==='hoodies');
-    if(existing){
-     existing.slug=item.slug;
-     existing.image=item.images?.[0]?.url||existing.image;
-     existing.desc=item.description||existing.desc;
-     existing.price=Number(item.variants?.[0]?.unitPrice?.value)||existing.price;
-     used.add(item.slug);changed++;continue;
-    }
+   if(/^(?:SURVYVAL\\s*\\|\\s*)?Signature Angel Heavyweight Hoodie$/i.test(name.trim())){
+     for(const p of DEFAULT_PRODUCTS.filter(p=>p.signature===true&&p.category==='hoodies'))window.vaultReplacedOriginalIds.add(p.id);
    }
-`);
- // The separate legacy featured purchase panel is redundant with the live catalog card.
- angelPage=angelPage.replace('</head>','<style>.fw-survyval-feature{display:none!important}</style></head>');
+ `);
  fs.writeFileSync(output,angelPage);
