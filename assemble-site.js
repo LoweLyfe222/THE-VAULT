@@ -146,3 +146,19 @@ fs.writeFileSync(output,variantHtml);
  if(duplicatePage.split(legacyAngelRecord).length!==2)throw Error('Legacy Angel record mismatch');
  duplicatePage=duplicatePage.replace(legacyAngelRecord,'');
  fs.writeFileSync(output,duplicatePage);
+
+// Remove the retired gas hat from the hero, detail dialog, timer and published catalog.
+let noGasPage=fs.readFileSync(output,'utf8');
+function removeGasExact(re,replacement,label){
+ if([...noGasPage.matchAll(new RegExp(re.source,'g'))].length!==1)throw Error('Gas hat removal anchor mismatch: '+label);
+ noGasPage=noGasPage.replace(re,replacement);
+}
+removeGasExact(/<button type="button" class="vault-cap"[\s\S]*?<\/button>/,'','hero');
+removeGasExact(/<dialog id="vault-cap-detail"[\s\S]*?<\/dialog>/,'','detail');
+removeGasExact(/const capPhoto=document\.querySelector\('#vault-cap-detail img'\);[\s\S]*?VIEW THE \$2\.40 HAT →<\/button><\/div>\x60/,"document.getElementById('hatDisplay').innerHTML='';",'featured timer');
+const gasAnchor="const name=item.name||item.title||'Fourthwall product';";
+if(noGasPage.split(gasAnchor).length!==2)throw Error('Gas catalog anchor mismatch');
+noGasPage=noGasPage.replace(gasAnchor,gasAnchor+String.raw`
+   if(/make\s+gas\s+\$?2[.\s]?40\s+again/i.test(name)) continue;
+ `);
+fs.writeFileSync(output,noGasPage);
