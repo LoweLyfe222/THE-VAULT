@@ -178,3 +178,23 @@ const galleryAnchor="const data=await fw('/products/'+encodeURIComponent(p.slug)
 if(galleryPage.split(galleryAnchor).length!==2)throw Error('Product gallery anchor mismatch');
 galleryPage=galleryPage.replace(galleryAnchor,()=>galleryAnchor+"\n  if(/^(?:.*Alice Runs the Hous[e]?|(?:SURVYVAL\\s*\\|\\s*)?(?:The Distinguished Don|Harlem Royalty|The Queen of Comebacks|The Freshest Butler|Nobody['’]s Fool))\\b/i.test(p.name.trim()) && sel.isConnected){\n   const body=document.getElementById('vault-live-body'),picture=body?.querySelector('img');\n   if(picture){\n    const photos=[...(data.images||[]),...(data.variants||[]).flatMap(v=>v.images||[])];if(/Alice Runs the Hous[e]?/i.test(p.name)){const collect=(x,k='')=>{if(!x)return;if(Array.isArray(x)){x.forEach(v=>collect(v,k));return;}if(typeof x==='object'){Object.entries(x).forEach(([key,v])=>collect(v,key));return;}if(typeof x==='string'&&/^(url|src|imageUrl|mockupUrl|backImageUrl)$/i.test(k)&&/^https:\\/\\//.test(x)&&/image|mockup|cdn/i.test(x))photos.push(x);};collect(data);}\n    const urls=[...new Set(photos.map(x=>typeof x==='string'?x:x?.url).filter(u=>typeof u==='string'&&/^https:\\/\\//.test(u)))];\n    if(p.image&&!urls.includes(p.image))urls.unshift(p.image);\n    const gallery=document.createElement('div');\n    gallery.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';\n    const heading=document.createElement('strong');heading.textContent='PRODUCT VIEWS — tap to see full artwork';heading.style.width='100%';gallery.append(heading);\n    urls.forEach((url,index)=>{\n     const button=document.createElement('button');button.type='button';button.style.cssText='background:#171512;color:white;border:1px solid #c7a96a;border-radius:8px;padding:5px;width:100px;cursor:pointer';\n     const thumb=document.createElement('img');thumb.src=url;thumb.alt='Product view '+(index+1);thumb.style.cssText='width:100%;height:90px;object-fit:contain';\n     const label=document.createElement('span');label.textContent='View '+(index+1);button.append(thumb,label);\n     button.onclick=()=>{picture.src=url;picture.scrollIntoView({block:'nearest',behavior:'smooth'});};gallery.append(button);\n    });\n    if(urls.length>1)picture.after(gallery);\n   }\n  }\n");
 fs.writeFileSync(output,galleryPage);
+
+
+ // Meta Pixel base tracking — no customer identifiers or checkout changes.
+ const pixelPage=fs.readFileSync(output,'utf8');
+ const pixelCode=`<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1097835116591753');
+fbq('track', 'PageView');
+</script>
+<!-- End Meta Pixel Code -->`;
+ if(pixelPage.includes('1097835116591753')||pixelPage.split('</head>').length!==2)throw Error('Pixel insertion guard failed');
+ fs.writeFileSync(output,pixelPage.replace('</head>',()=>pixelCode+'\n</head>'));
