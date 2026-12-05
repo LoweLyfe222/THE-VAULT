@@ -162,3 +162,12 @@ noGasPage=noGasPage.replace(gasAnchor,gasAnchor+String.raw`
    if(/make\s+gas\s+\$?2[.\s]?40\s+again/i.test(name)) continue;
  `);
 fs.writeFileSync(output,noGasPage);
+
+
+// Unsung Legends: classify the six published shirts as SURVYVAL tees,
+// even when the Fourthwall title does not contain "shirt" or "tee".
+let legendsPage=fs.readFileSync(output,'utf8');
+const legendsAnchor="category:/hoodie/i.test(name)?'hoodies':/shirt|tee/i.test(name)?'tees':/hat|cap/i.test(name)?'hats':'accessories'";
+if(legendsPage.split(legendsAnchor).length!==2)throw Error('Unsung Legends category anchor mismatch');
+legendsPage=legendsPage.replace(legendsAnchor,"category:/^(?:SURVYVAL\\s*\\|\\s*)?(?:The Distinguished Don|Harlem Royalty|Alice Runs the House|The Queen of Comebacks|The Freshest Butler|Nobody['’]s Fool)(?:\\b|$)/i.test(name.trim())?'tees':/hoodie/i.test(name)?'hoodies':/shirt|tee/i.test(name)?'tees':/hat|cap/i.test(name)?'hats':'accessories'");
+fs.writeFileSync(output,legendsPage);
