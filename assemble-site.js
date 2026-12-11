@@ -198,3 +198,29 @@ fbq('track', 'PageView');
 <!-- End Meta Pixel Code -->`;
  if(pixelPage.includes('1097835116591753')||pixelPage.split('</head>').length!==2)throw Error('Pixel insertion guard failed');
  fs.writeFileSync(output,pixelPage.replace('</head>',()=>pixelCode+'\n</head>'));
+
+
+// BPBP: use the published catalog entry and the existing in-Vault detail/cart flow.
+let bpbpPage=fs.readFileSync(output,'utf8');
+const bpbpAnchor="if(changed)renderProducts();";
+const bpbpRender="for(const old of DEFAULT_PRODUCTS.filter(p=>p.id>=1001&&p.id<=1020))window.vaultReplacedOriginalIds.add(old.id); renderProducts();";
+if(bpbpPage.split(bpbpRender).length!==2)throw Error('BPBP catalog anchor mismatch');
+bpbpPage=bpbpPage.replace(bpbpRender,()=>bpbpRender+String.raw`
+   const bpIndex=liveCatalog.findIndex(p=>p.slug==='rule-1-tee');
+   if(bpIndex>=0){
+    const bp=liveCatalog[bpIndex];
+    const oldFeature=document.querySelector('.fw-survyval-feature');
+    if(oldFeature&&!document.getElementById('vault-bpbp-feature')){
+     const feature=document.createElement('section');feature.id='vault-bpbp-feature';
+     feature.style.cssText='text-align:center;padding:24px 16px;margin:16px auto;max-width:650px;color:inherit';
+     const heading=document.createElement('h2');heading.textContent='Blessed People Bless People';
+     const sub=document.createElement('p');sub.textContent='SRVL Rule #1';
+     const button=document.createElement('button');button.type='button';button.style.cssText='display:block;margin:auto;background:transparent;border:0;color:inherit;cursor:pointer;width:100%';
+     const photo=document.createElement('img');photo.src=bp.image;photo.alt='Rule #1 Tee';photo.style.cssText='width:100%;max-width:420px;display:block;margin:auto;border-radius:8px';
+     const label=document.createElement('p');label.textContent='SHOP RULE #1 TEE — $'+bp.price.toFixed(2);
+     button.append(photo,label);button.onclick=()=>window.openVaultListing(liveCatalog.findIndex(p=>p.slug==='rule-1-tee'));
+     feature.append(heading,sub,button);oldFeature.before(feature);
+    }
+   }
+ `);
+fs.writeFileSync(output,bpbpPage);
