@@ -91,6 +91,10 @@ fs.writeFileSync(output, finalHtml);
 
 
 let variantHtml=fs.readFileSync(output,'utf8');
+const paginationAnchor="const batch=listFrom(d);";
+if(variantHtml.split(paginationAnchor).length!==2||variantHtml.split("if(!d.paging?.hasNextPage || !batch.length)break;").length!==2)throw Error('Pagination patch anchor mismatch');
+variantHtml=variantHtml.replace(paginationAnchor,paginationAnchor+'\n  const before=list.length;').replace("if(!d.paging?.hasNextPage || !batch.length)break;","if(!batch.length || list.length===before)break;");
+
 function replaceExact(a,b){if(variantHtml.split(a).length!==2)throw Error('Variant patch anchor mismatch: '+a.slice(0,80));variantHtml=variantHtml.replace(a,b);}
 replaceExact("const sel=$('vault-size-select'),status=$('vault-size-status');if(!sel)return;", "const sel=$('vault-size-select'),status=$('vault-size-status');if(!sel)return; const add=$('vault-add-selection');add.disabled=true;");
 replaceExact("sel.replaceChildren();variants.forEach(v=>{", `const colorOf=v=>String(v.attributes?.color?.name||v.attributes?.color?.value||v.attributes?.colour?.name||v.options?.color?.name||v.options?.color||v.colorName||v.attributes?.color||'');
