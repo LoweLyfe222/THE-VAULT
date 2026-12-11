@@ -210,6 +210,8 @@ bpbpPage=bpbpPage.replace(bpbpRender,()=>bpbpRender+String.raw`
    if(bpIndex>=0){
     const bp=liveCatalog[bpIndex];
     const oldFeature=document.querySelector('.fw-survyval-feature');
+    const inner=document.querySelector('#heroVault .vault-inner');
+    if(inner&&!inner.querySelector('.vault-cap')){const hero=document.createElement('button');hero.type='button';hero.className='vault-cap';hero.setAttribute('aria-label','Shop Rule #1 Tee');const img=document.createElement('img');img.src=bp.image;img.alt='Blessed People Bless People Rule #1 Tee';img.style.cssText='width:72cqi;max-height:70cqi;object-fit:contain';hero.append(img);hero.onclick=()=>window.openVaultListing(liveCatalog.findIndex(p=>p.slug==='rule-1-tee'));inner.append(hero);}
     if(oldFeature&&!document.getElementById('vault-bpbp-feature')){
      const feature=document.createElement('section');feature.id='vault-bpbp-feature';
      feature.style.cssText='text-align:center;padding:24px 16px;margin:16px auto;max-width:650px;color:inherit';
