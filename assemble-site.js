@@ -298,7 +298,7 @@ function vaultRecoverAllPhoto(card,p){
    vaultAllPhotoCache.set(p.slug,fw('/products/'+encodeURIComponent(p.slug)).then(raw=>{
     const d=raw?.product||raw?.data?.product||raw?.data||raw;
     return [...(d.images||[]),d.image,d.imageUrl,d.thumbnailUrl,...(d.variants||[]).flatMap(v=>[...(v.images||[]),v.image,v.imageUrl])].map(x=>typeof x==='string'?x:x?.url||x?.src||x?.imageUrl||x?.originalUrl).filter(x=>typeof x==='string'&&/^https:\/\//.test(x));
-   }).catch(()=>[]));
+   }).catch(()=>[]).then(async urls=>{try{const response=await fetch('/.netlify/functions/product-image?slug='+encodeURIComponent(p.slug));if(response.ok){const data=await response.json();if(data.image)urls.push(data.image);}}catch{}return urls;}));
   }
   vaultAllPhotoCache.get(p.slug).then(urls=>{
    if(!showEveryBrand||!card.isConnected)return;
@@ -327,8 +327,8 @@ function vaultScheduleAllPhotos(){
  requestAnimationFrame(()=>{
   if(!showEveryBrand)return;
   for(const card of document.querySelectorAll('#productGrid .vault-live-card')){
-   const title=card.querySelector('h3')?.textContent;
-   const matches=liveCatalog.filter(p=>p.name===title);
+   const title=(card.querySelector('h3')?.textContent||card.querySelector('img')?.alt||card.querySelector('[role="img"] span:last-child')?.textContent||'').trim();
+   const matches=liveCatalog.filter(p=>p.name.trim()===title);
    if(matches.length===1)vaultRecoverAllPhoto(card,matches[0]);
   }
  });
