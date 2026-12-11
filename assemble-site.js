@@ -211,7 +211,7 @@ bpbpPage=bpbpPage.replace(bpbpRender,()=>bpbpRender+String.raw`
     const bp=liveCatalog[bpIndex];
     const oldFeature=document.querySelector('.fw-survyval-feature');
     const inner=document.querySelector('#heroVault .vault-inner');
-    if(inner&&!inner.querySelector('.vault-cap')){const hero=document.createElement('button');hero.type='button';hero.className='vault-cap';hero.setAttribute('aria-label','Shop Rule #1 Tee');const img=document.createElement('img');img.src=bp.image;img.alt='Blessed People Bless People Rule #1 Tee';img.style.cssText='width:72cqi;max-height:70cqi;object-fit:contain';hero.append(img);hero.onclick=()=>window.openVaultListing(liveCatalog.findIndex(p=>p.slug==='rule-1-tee'));inner.append(hero);}
+    if(inner&&!inner.querySelector('[data-bpbp-hero]')){const hero=document.createElement('button');hero.type='button';hero.className='vault-cap';hero.dataset.bpbpHero='1';hero.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:transparent;border:0;cursor:pointer;width:100%;height:100%';hero.setAttribute('aria-label','Shop Rule #1 Tee');const img=document.createElement('img');img.src=bp.image;img.alt='Blessed People Bless People Rule #1 Tee';img.style.cssText='width:76%;height:76%;object-fit:contain;display:block';hero.append(img);hero.onclick=()=>window.openVaultListing(liveCatalog.findIndex(p=>p.slug==='rule-1-tee'));inner.append(hero);}
     if(oldFeature&&!document.getElementById('vault-bpbp-feature')){
      const feature=document.createElement('section');feature.id='vault-bpbp-feature';
      feature.style.cssText='text-align:center;padding:24px 16px;margin:16px auto;max-width:650px;color:inherit';
@@ -237,3 +237,29 @@ blockPage=blockPage.replace(blockAnchor,()=>String.raw`
    }
  `+blockAnchor);
 fs.writeFileSync(output,blockPage);
+
+// Repair BPBP images from the same published product detail endpoint, never substitute artwork.
+let bpFix=fs.readFileSync(output,'utf8');
+const bpFixAnchor="const bpIndex=liveCatalog.findIndex(p=>p.slug==='rule-1-tee');";
+if(bpFix.split(bpFixAnchor).length!==2)throw Error('BPBP repair anchor mismatch');
+bpFix=bpFix.replace(bpFixAnchor,()=>String.raw`
+   const bpUrl=x=>{const u=typeof x==='string'?x:x?.url||x?.src||x?.imageUrl;return typeof u==='string'&&/^https:\/\//.test(u)?u:'';};
+   const bpItems=liveCatalog.filter(p=>p.slug==='rule-1-tee'||p.slug==='block-letter-j-1-rule'||/blessed people bless people|rule #1/i.test(p.name||''));
+   for(const item of bpItems){
+    item.brand=0;
+    if(item.slug==='rule-1-tee')item.category='tees';
+    if(item.slug==='block-letter-j-1-rule')item.category='hoodies';
+    const previous=item.image;
+    fw('/products/'+encodeURIComponent(item.slug)).then(raw=>{
+     const d=raw?.product||raw?.data?.product||raw?.data||raw;
+     const url=[...(d.images||[]),d.image,d.imageUrl,d.thumbnailUrl,...(d.variants||[]).flatMap(v=>[...(v.images||[]),v.image,v.imageUrl])].map(bpUrl).find(Boolean);
+     if(!url)return;
+     item.image=url;
+     for(const img of document.querySelectorAll('img')){
+      if((previous&&img.getAttribute('src')===previous&&previous!==url&&img.closest('#vault-bpbp-feature,[data-bpbp-hero]'))||(item.slug==='rule-1-tee'&&img.closest('#vault-bpbp-feature,[data-bpbp-hero]')))img.src=url;
+     }
+     renderProducts();
+    }).catch(()=>{});
+   }
+ `+bpFixAnchor);
+fs.writeFileSync(output,bpFix);
