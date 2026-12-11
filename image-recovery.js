@@ -200,10 +200,10 @@
       /PRODUCT PHOTO COMING SOON/i.test(el.textContent||''));
     for(const el of placeholders){
       const title=Object.values(exactMissing).find(t=>sameName(el.textContent).includes(sameName(t)));
-      if(!title || el.dataset.photoRecoveryAttempted)return;
+      if(!title || el.dataset.photoRecoveryAttempted)continue;
       el.dataset.photoRecoveryAttempted='1';
       const photo=await findPublishedPhoto(title);
-      if(!photo || !el.isConnected)return;
+      if(!photo || !el.isConnected)continue;
       const img=document.createElement('img');
       img.alt=title;img.src=photo;
       img.style.cssText='display:block;width:100%;height:auto;object-fit:contain';
