@@ -122,7 +122,7 @@ fs.writeFileSync(output,variantHtml);
  const edits=[
  ["const explicitlyMapped=listing.find(x=>x.slug===storedMap[old.id]);","const explicitlyMapped=listing.find(x=>x.slug===storedMap[old.id]);"],
  ["image:old.mockup||old.image,price:Number(match.variants","image:match.images?.[0]?.url||old.mockup||old.image,price:Number(match.variants"],
- ["if(changed)renderProducts();","for(const old of DEFAULT_PRODUCTS.filter(p=>p.id>=1001&&p.id<=1020))window.vaultReplacedOriginalIds.add(old.id); renderProducts();"]
+ ["if(changed)renderProducts();","/* vault published catalog ready */ renderProducts();"]
  ];
  for(const [a,b] of edits){if(cleanHtml.split(a).length!==2)throw Error('Catalog cleanup anchor mismatch: '+a);cleanHtml=cleanHtml.replace(a,b);}
  fs.writeFileSync(output,cleanHtml);
@@ -203,7 +203,7 @@ fbq('track', 'PageView');
 // BPBP: use the published catalog entry and the existing in-Vault detail/cart flow.
 let bpbpPage=fs.readFileSync(output,'utf8');
 const bpbpAnchor="if(changed)renderProducts();";
-const bpbpRender="for(const old of DEFAULT_PRODUCTS.filter(p=>p.id>=1001&&p.id<=1020))window.vaultReplacedOriginalIds.add(old.id); renderProducts();";
+const bpbpRender="/* vault published catalog ready */ renderProducts();";
 if(bpbpPage.split(bpbpRender).length!==2)throw Error('BPBP catalog anchor mismatch');
 bpbpPage=bpbpPage.replace(bpbpRender,()=>bpbpRender+String.raw`
    const bpIndex=liveCatalog.findIndex(p=>p.slug==='rule-1-tee');
@@ -316,7 +316,7 @@ function vaultRecoverAllPhoto(card,p){
    }attempt(0);
   });
  };
- if(current&&!current.complete){current.addEventListener('error',recover,{once:true});}else recover();
+ if(current&&!current.complete){current.addEventListener('error',recover,{once:true});setTimeout(()=>{if(!current.naturalWidth)recover();},1500);}else recover();
 }
 `+allCardAnchor);
 const allRenderAnchor='function renderProducts(){';
