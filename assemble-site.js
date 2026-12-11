@@ -226,3 +226,14 @@ bpbpPage=bpbpPage.replace(bpbpRender,()=>bpbpRender+String.raw`
    }
  `);
 fs.writeFileSync(output,bpbpPage);
+
+// Published block-letter BPBP hoodie: retain existing catalog and variant checkout.
+let blockPage=fs.readFileSync(output,'utf8');
+const blockAnchor=bpbpRender;
+if(blockPage.split(blockAnchor).length!==2)throw Error('Block hoodie catalog anchor mismatch');
+blockPage=blockPage.replace(blockAnchor,()=>String.raw`
+   for(const item of liveCatalog.filter(p=>p.slug==='block-letter-j-1-rule')){
+    item.brand=0;item.category='hoodies';
+   }
+ `+blockAnchor);
+fs.writeFileSync(output,blockPage);
