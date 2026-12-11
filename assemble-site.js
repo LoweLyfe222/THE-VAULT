@@ -233,7 +233,7 @@ const blockAnchor=bpbpRender;
 if(blockPage.split(blockAnchor).length!==2)throw Error('Block hoodie catalog anchor mismatch');
 blockPage=blockPage.replace(blockAnchor,()=>String.raw`
    for(const item of liveCatalog.filter(p=>p.slug==='block-letter-j-1-rule')){
-    item.brand=0;item.category='hoodies';
+    item.brand='SURVYVAL Clothing Brand & Apparel';item.category='hoodies';
    }
  `+blockAnchor);
 fs.writeFileSync(output,blockPage);
@@ -246,7 +246,7 @@ bpFix=bpFix.replace(bpFixAnchor,()=>String.raw`
    const bpUrl=x=>{const u=typeof x==='string'?x:x?.url||x?.src||x?.imageUrl;return typeof u==='string'&&/^https:\/\//.test(u)?u:'';};
    const bpItems=liveCatalog.filter(p=>p.slug==='rule-1-tee'||p.slug==='block-letter-j-1-rule'||/blessed people bless people|rule #1/i.test(p.name||''));
    for(const item of bpItems){
-    item.brand=0;
+    item.brand='SURVYVAL Clothing Brand & Apparel';
     if(item.slug==='rule-1-tee')item.category='tees';
     if(item.slug==='block-letter-j-1-rule')item.category='hoodies';
     const previous=item.image;
@@ -263,3 +263,20 @@ bpFix=bpFix.replace(bpFixAnchor,()=>String.raw`
    }
  `+bpFixAnchor);
 fs.writeFileSync(output,bpFix);
+
+// Ensure explicitly published BPBP products are included even when the collection response omits them.
+let bpDirect=fs.readFileSync(output,'utf8');
+const bpListAnchor='const listing=await published();';
+if(bpDirect.split(bpListAnchor).length!==2)throw Error('BPBP direct listing anchor mismatch');
+bpDirect=bpDirect.replace(bpListAnchor,()=>String.raw`
+  const listing=await published().catch(()=>[]);
+  for(const slug of ['rule-1-tee','block-letter-j-1-rule']){
+   if(listing.some(p=>p.slug===slug))continue;
+   try{
+    const raw=await fw('/products/'+encodeURIComponent(slug));
+    const p=raw?.product||raw?.data?.product||raw?.data||raw;
+    if(p&&(p.name||p.title)&&Array.isArray(p.variants)&&p.variants.length)listing.push({...p,slug});
+   }catch(e){console.warn('BPBP product unavailable',slug,e.message);}
+  }
+ `);
+fs.writeFileSync(output,bpDirect);
