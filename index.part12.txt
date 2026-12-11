@@ -199,9 +199,8 @@ async function published(){
  for(let page=0;page<30;page++){
   const d=await fw('/collections/all/products?size=100&page='+page);
   const batch=listFrom(d);
-  const before=list.length;
   for(const item of batch){if(item.slug&&!seen.has(item.slug)){seen.add(item.slug);list.push(item)}}
-  if(!batch.length || list.length===before)break;
+  if(!d.paging?.hasNextPage || !batch.length)break;
  }
  if(!list.length)throw Error('Fourthwall returned no published products.');
  publishedProducts=list.filter(x=>!x.access?.type||x.access.type==='PUBLIC');return publishedProducts;
