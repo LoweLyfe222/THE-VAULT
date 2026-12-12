@@ -22,6 +22,10 @@
    const panel=make('section','position:relative;background:#141414;color:white;border:1px solid #b59a45;border-radius:14px;padding:20px;width:min(100%,520px);max-height:92vh;overflow-y:auto;box-sizing:border-box;font-family:system-ui,sans-serif;');
    const close=make('button','position:absolute;right:12px;top:8px;border:0;background:#303030;color:white;border-radius:50%;width:40px;height:40px;font-size:24px;','×');close.setAttribute('aria-label','Close');close.onclick=()=>overlay.remove();panel.append(close);
    const big=make('img','width:100%;max-height:350px;object-fit:contain;margin:25px auto 12px;');big.alt=name;if(photo)big.src=photo;panel.append(big);
+   const gallery=make('div','display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;');
+   const photos=[...new Set([photo,...(p.images||[]).map(c=>typeof c==='string'?c:c?.url||c?.src||c?.imageUrl)].filter(u=>typeof u==='string'&&u.startsWith('https://')))];
+   if(photos.length>1){photos.forEach((url,i)=>{const control=make('button','border:1px solid #b59a45;background:#262626;color:white;padding:8px;border-radius:5px;cursor:pointer;');const thumb=make('img','width:64px;height:64px;object-fit:contain;display:block;');thumb.src=url;thumb.alt='Product view '+(i+1);control.append(thumb,make('span','font-size:12px;',i===0?'Front / main':'View '+(i+1)));control.setAttribute('aria-label','Show product view '+(i+1));control.onclick=()=>{big.src=url;};gallery.append(control);});panel.append(gallery);}
+
    panel.append(make('h2','font-size:20px;margin:8px 0;',name),make('p','font-size:22px;color:#f0ce65;',price),make('p','font-size:14px;margin:12px 0 8px;','Choose your size'));
    const sizes=make('div','display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;');let selected='';
    const checkout=make('a','display:block;background:#d4af37;color:#111;text-align:center;text-decoration:none;font-weight:bold;border-radius:7px;padding:14px;margin-top:16px;opacity:.55;pointer-events:none;','Select a size to continue');
