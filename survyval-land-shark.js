@@ -35,6 +35,15 @@
   };
   card.append(button);const sibling=document.getElementById('vault-survyval-shottas-final');if(sibling&&sibling.parentElement===grid)sibling.insertAdjacentElement('afterend',card);else grid.append(card);
  }
- function load(){fetch('/.netlify/functions/fourthwall?fwpath=%2Fproducts&currency=USD').then(r=>r.ok?r.json():null).then(data=>{const roots=[data?.products,data?.results,data?.items,data?.data?.products,data?.data?.items,data?.data,data];const list=roots.find(Array.isArray)||roots.map(x=>x?.items||x?.results).find(Array.isArray)||[];const p=list.find(x=>String(x.id||x.productId||x.uuid||'')===id);if(p){mount(p);new MutationObserver(()=>{if(!document.getElementById(key))mount(p);}).observe(document.documentElement,{childList:true,subtree:true});}}).catch(()=>{});}
+ async function load(){
+  const slug='survyval-land-shark-edition-graphic-tee',base='/.netlify/functions/fourthwall?currency=USD&fwpath=';
+  const unwrap=d=>d?.product||d?.data?.product||d?.data||d;
+  let p;
+  for(const identifier of [slug,id]){
+   try{const r=await fetch(base+encodeURIComponent('/products/'+identifier),{cache:'no-store'});if(!r.ok)continue;const x=unwrap(await r.json());if(String(x?.id||x?.productId||x?.uuid||'')===id){p=x;break;}}catch(_){}
+  }
+  if(!p){const seen=new Set();for(let page=0;page<30;page++){try{const r=await fetch(base+encodeURIComponent('/collections/all/products')+'&page='+page+'&size=50',{cache:'no-store'});if(!r.ok)break;const d=await r.json();const roots=[d?.products,d?.results,d?.items,d?.data?.products,d?.data?.items,d?.data,d];const list=roots.find(Array.isArray)||roots.map(x=>x?.items||x?.results).find(Array.isArray)||[];p=list.find(x=>String(x.id||x.productId||x.uuid||'')===id);if(p)break;const before=seen.size;list.forEach(x=>seen.add(x.id||x.slug));if(!list.length||seen.size===before)break;}catch(_){break;}}}
+  if(p){mount(p);new MutationObserver(()=>{if(!document.getElementById(key))mount(p);}).observe(document.documentElement,{childList:true,subtree:true});}
+ }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else load();
 })();
