@@ -86,7 +86,7 @@ console.log('THE VAULT Google search title and description updated; V053 parts a
 // Add one approved product card without changing the original catalog or checkout.
 let finalHtml = fs.readFileSync(output, 'utf8');
 if (!finalHtml.includes('</body>')) throw new Error('Missing closing body tag');
-finalHtml = finalHtml.replace('</body>', '<script defer src="/estoy-long-sleeve.js"></script><script defer src="/construction-series-second.js"></script><script defer src="/meditating-monkey-royal-crown.js"></script><script defer src="/survyval-mad-max.js"></script><script defer src="/survyval-shottas-stairway.js"></script><script defer src="/survyval-shottas-final.js"></script><script defer src="/survyval-land-shark.js"></script><script defer src="/survyval-land-shark-overlook.js"></script><script defer src="/survyval-land-shark-sakura.js"></script><script defer src="/survyval-teetee-variant-preview.js"></script><script defer src="/fourthwall-catalog-color-swatches.js"></script><script defer src="/storyboard-shop-all-scroll.js"></script></body>');
+finalHtml = finalHtml.replace('</body>', '<script defer src="/estoy-long-sleeve.js"></script><script defer src="/construction-series-second.js"></script><script defer src="/meditating-monkey-royal-crown.js"></script><script defer src="/survyval-mad-max.js"></script><script defer src="/survyval-shottas-stairway.js"></script><script defer src="/survyval-shottas-final.js"></script><script defer src="/survyval-teetee-variant-preview.js"></script><script defer src="/fourthwall-catalog-color-swatches.js"></script><script defer src="/storyboard-shop-all-scroll.js"></script></body>');
 fs.writeFileSync(output, finalHtml);
 
 
@@ -180,7 +180,7 @@ fs.writeFileSync(output,legendsPage);
 let galleryPage=fs.readFileSync(output,'utf8');
 const galleryAnchor="const data=await fw('/products/'+encodeURIComponent(p.slug));";
 if(galleryPage.split(galleryAnchor).length!==2)throw Error('Product gallery anchor mismatch');
-galleryPage=galleryPage.replace(galleryAnchor,()=>galleryAnchor+"\n  if(/^(?:.*Alice Runs the Hous[e]?|(?:SURVYVAL\\s*\\|\\s*)?(?:The Distinguished Don|Harlem Royalty|The Queen of Comebacks|The Freshest Butler|Nobody['’]s Fool))\\b/i.test(p.name.trim()) && sel.isConnected){\n   const body=document.getElementById('vault-live-body'),picture=body?.querySelector('img');\n   if(picture){\n    const photos=[...(data.images||[]),...(data.variants||[]).flatMap(v=>v.images||[])];if(/Alice Runs the Hous[e]?/i.test(p.name)){const collect=(x,k='')=>{if(!x)return;if(Array.isArray(x)){x.forEach(v=>collect(v,k));return;}if(typeof x==='object'){Object.entries(x).forEach(([key,v])=>collect(v,key));return;}if(typeof x==='string'&&/^(url|src|imageUrl|mockupUrl|backImageUrl)$/i.test(k)&&/^https:\\/\\//.test(x)&&/image|mockup|cdn/i.test(x))photos.push(x);};collect(data);}\n    const urls=[...new Set(photos.map(x=>typeof x==='string'?x:x?.url).filter(u=>typeof u==='string'&&/^https:\\/\\//.test(u)))];\n    if(p.image&&!urls.includes(p.image))urls.unshift(p.image);\n    const gallery=document.createElement('div');\n    gallery.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';\n    const heading=document.createElement('strong');heading.textContent='PRODUCT VIEWS — tap to see full artwork';heading.style.width='100%';gallery.append(heading);\n    urls.forEach((url,index)=>{\n     const button=document.createElement('button');button.type='button';button.style.cssText='background:#171512;color:white;border:1px solid #c7a96a;border-radius:8px;padding:5px;width:100px;cursor:pointer';\n     const thumb=document.createElement('img');thumb.src=url;thumb.alt='Product view '+(index+1);thumb.style.cssText='width:100%;height:90px;object-fit:contain';\n     const label=document.createElement('span');label.textContent='View '+(index+1);button.append(thumb,label);\n     button.onclick=()=>{picture.src=url;picture.scrollIntoView({block:'nearest',behavior:'smooth'});};gallery.append(button);\n    });\n    if(urls.length>1)picture.after(gallery);\n   }\n  }\n");
+galleryPage=galleryPage.replace(galleryAnchor,()=>galleryAnchor+"\n  if((/^survyval-land-shark-/.test(p.slug)||/^(?:.*Alice Runs the Hous[e]?|(?:SURVYVAL\\s*\\|\\s*)?(?:The Distinguished Don|Harlem Royalty|The Queen of Comebacks|The Freshest Butler|Nobody['’]s Fool))\\b/i.test(p.name.trim())) && sel.isConnected){\n   const body=document.getElementById('vault-live-body'),picture=body?.querySelector('img');\n   if(picture){\n    const photos=[...(data.images||[]),...(data.variants||[]).flatMap(v=>v.images||[])];if(/Alice Runs the Hous[e]?/i.test(p.name)){const collect=(x,k='')=>{if(!x)return;if(Array.isArray(x)){x.forEach(v=>collect(v,k));return;}if(typeof x==='object'){Object.entries(x).forEach(([key,v])=>collect(v,key));return;}if(typeof x==='string'&&/^(url|src|imageUrl|mockupUrl|backImageUrl)$/i.test(k)&&/^https:\\/\\//.test(x)&&/image|mockup|cdn/i.test(x))photos.push(x);};collect(data);}\n    const urls=[...new Set(photos.map(x=>typeof x==='string'?x:x?.url).filter(u=>typeof u==='string'&&/^https:\\/\\//.test(u)))];\n    if(p.image&&!urls.includes(p.image))urls.unshift(p.image);\n    const gallery=document.createElement('div');\n    gallery.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';\n    const heading=document.createElement('strong');heading.textContent='PRODUCT VIEWS — tap to see full artwork';heading.style.width='100%';gallery.append(heading);\n    urls.forEach((url,index)=>{\n     const button=document.createElement('button');button.type='button';button.style.cssText='background:#171512;color:white;border:1px solid #c7a96a;border-radius:8px;padding:5px;width:100px;cursor:pointer';\n     const thumb=document.createElement('img');thumb.src=url;thumb.alt='Product view '+(index+1);thumb.style.cssText='width:100%;height:90px;object-fit:contain';\n     const label=document.createElement('span');label.textContent='View '+(index+1);button.append(thumb,label);\n     button.onclick=()=>{picture.src=url;picture.scrollIntoView({block:'nearest',behavior:'smooth'});};gallery.append(button);\n    });\n    if(urls.length>1)picture.after(gallery);\n   }\n  }\n");
 fs.writeFileSync(output,galleryPage);
 
 
@@ -248,10 +248,11 @@ const bpFixAnchor="const bpIndex=liveCatalog.findIndex(p=>p.slug==='rule-1-tee')
 if(bpFix.split(bpFixAnchor).length!==2)throw Error('BPBP repair anchor mismatch');
 bpFix=bpFix.replace(bpFixAnchor,()=>String.raw`
    const bpUrl=x=>{const u=typeof x==='string'?x:x?.url||x?.src||x?.imageUrl;return typeof u==='string'&&/^https:\/\//.test(u)?u:'';};
-   const bpItems=liveCatalog.filter(p=>p.slug==='rule-1-tee'||p.slug==='block-letter-j-1-rule'||/blessed people bless people|rule #1/i.test(p.name||''));
+   const bpItems=liveCatalog.filter(p=>p.slug==='rule-1-tee'||p.slug==='block-letter-j-1-rule'||/^survyval-land-shark-/.test(p.slug)||/blessed people bless people|rule #1/i.test(p.name||''));
    for(const item of bpItems){
     item.brand='SURVYVAL Clothing Brand & Apparel';
     if(item.slug==='rule-1-tee')item.category='tees';
+    if(/^survyval-land-shark-/.test(item.slug))item.category='tees';
     if(item.slug==='block-letter-j-1-rule')item.category='hoodies';
     const previous=item.image;
     fw('/products/'+encodeURIComponent(item.slug)).then(raw=>{
@@ -274,7 +275,7 @@ const bpListAnchor='const listing=await published();';
 if(bpDirect.split(bpListAnchor).length!==2)throw Error('BPBP direct listing anchor mismatch');
 bpDirect=bpDirect.replace(bpListAnchor,()=>String.raw`
   const listing=await published().catch(()=>[]);
-  for(const slug of ['rule-1-tee','block-letter-j-1-rule']){
+  for(const slug of ['rule-1-tee','block-letter-j-1-rule','survyval-land-shark-edition-graphic-tee','survyval-land-shark-overlook-hotel-edition-graphic-tee','survyval-land-shark-sakura-dynasty-edition-tee']){
    if(listing.some(p=>p.slug===slug))continue;
    try{
     const raw=await fw('/products/'+encodeURIComponent(slug));
