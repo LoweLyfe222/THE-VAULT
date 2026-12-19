@@ -15,7 +15,18 @@ exports.handler = async (event) => {
   url.searchParams.set('storefront_token',token);
   if (!url.searchParams.has('currency')) url.searchParams.set('currency','USD');
   try {
-    const res = await fetch(url,{method,headers:{'Content-Type':'application/json'},body:method==='POST'?(event.body||'{}'):undefined});
+    let res;
+    const attempts = method === 'GET' ? 3 : 1;
+    for (let i = 0; i < attempts; i++) {
+      try {
+        res = await fetch(url,{method,headers:{'Content-Type':'application/json'},body:method==='POST'?(event.body||'{}'):undefined,signal:AbortSignal.timeout(2200)});
+        if (![502,503,504].includes(res.status) || i === attempts - 1) break;
+        await res.body?.cancel();
+      } catch (err) {
+        if (i === attempts - 1) throw err;
+      }
+      await new Promise(resolve => setTimeout(resolve, 200 * (i + 1)));
+    }
     const response = await res.text();
     return {statusCode:res.status,headers:{'Content-Type':res.headers.get('content-type')||'application/json','Cache-Control':'no-store'},body:response};
   } catch (e) {
