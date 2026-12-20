@@ -86,7 +86,7 @@ console.log('THE VAULT Google search title and description updated; V053 parts a
 // Add one approved product card without changing the original catalog or checkout.
 let finalHtml = fs.readFileSync(output, 'utf8');
 if (!finalHtml.includes('</body>')) throw new Error('Missing closing body tag');
-finalHtml = finalHtml.replace('</body>', '<script defer src="/estoy-long-sleeve.js"></script><script defer src="/construction-series-second.js"></script><script defer src="/meditating-monkey-royal-crown.js"></script><script defer src="/survyval-mad-max.js"></script><script defer src="/survyval-shottas-stairway.js"></script><script defer src="/survyval-shottas-final.js"></script><script defer src="/survyval-teetee-variant-preview.js"></script><script defer src="/fourthwall-catalog-color-swatches.js"></script><script defer src="/storyboard-shop-all-scroll.js"></script></body>');
+finalHtml = finalHtml.replace('</body>', '<script defer src="/estoy-long-sleeve.js"></script><script defer src="/fourthwall-catalog-color-swatches.js"></script><script defer src="/storyboard-shop-all-scroll.js"></script></body>');
 fs.writeFileSync(output, finalHtml);
 
 
@@ -188,6 +188,8 @@ fs.writeFileSync(output,galleryPage);
  const pixelPage=fs.readFileSync(output,'utf8');
  const pixelCode=`<!-- Meta Pixel Code -->
 <script>
+// Production hosts only: deploy previews and branch deploys never send analytics.
+if(/^(?:www\\.)?thevaultempire\\.com$|^warm-medovik-b368bb\\.netlify\\.app$/.test(location.hostname)){
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -198,6 +200,7 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '1097835116591753');
 fbq('track', 'PageView');
+}else{window.fbq=function(){};}
 </script>
 <!-- End Meta Pixel Code -->`;
  if(pixelPage.includes('1097835116591753')||pixelPage.split('</head>').length!==2)throw Error('Pixel insertion guard failed');
@@ -215,7 +218,40 @@ bpbpPage=bpbpPage.replace(bpbpRender,()=>bpbpRender+String.raw`
     const bp=liveCatalog[bpIndex];
     const oldFeature=document.querySelector('.fw-survyval-feature');
     const inner=document.querySelector('#heroVault .vault-inner');
-    if(inner&&!inner.querySelector('[data-bpbp-hero]')){const hero=document.createElement('button');hero.type='button';hero.className='vault-cap';hero.dataset.bpbpHero='1';hero.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:transparent;border:0;cursor:pointer;width:100%;height:100%';hero.setAttribute('aria-label','Shop Rule #1 Tee');const img=document.createElement('img');img.src=bp.image;img.alt='Blessed People Bless People Rule #1 Tee';img.style.cssText='width:76%;height:76%;object-fit:contain;display:block';hero.append(img);hero.onclick=()=>window.openVaultListing(liveCatalog.findIndex(p=>p.slug==='rule-1-tee'));inner.append(hero);}
+    if(inner&&!inner.querySelector('[data-bpbp-hero]')){const hero=document.createElement('button');hero.type='button';hero.className='vault-cap';hero.dataset.bpbpHero='1';hero.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:transparent;border:0;cursor:pointer;width:100%;height:100%';hero.setAttribute('aria-label','Shop Rule #1 Tee');
+     // Size the garment, not the image file: Fourthwall mockups are 1536x2048 with transparent
+     // padding; the shirt fills 76.7% of the height (rows 240-1811) and 95.6% of the width.
+     // Dashed ring = 76% of the inner circle (76cqi), so 80% of it = 60.8cqi garment height,
+     // i.e. 79cqi image height. Width follows the 3:4 aspect, so nothing is clipped or stretched.
+     const layer=()=>{const im=document.createElement('img');im.decoding='async';im.style.cssText='position:absolute;left:50%;top:50%;height:79cqi;width:auto;aspect-ratio:3/4;max-width:none;max-height:none;object-fit:contain;transform:translate(-50%,-50%);display:block;pointer-events:none;transition:opacity .9s ease-in-out';return im;};
+     const img=layer();img.src=bp.image;img.alt='Blessed People Bless People Rule #1 Tee';
+     const back=layer();back.alt='';back.setAttribute('aria-hidden','true');back.style.opacity='0';
+     hero.append(img,back);
+     // Rotate only through this product's real Fourthwall color-variant photos (one per color).
+     {const src=listing.find(p=>p.slug==='rule-1-tee');const seen=new Set();const colors=[];
+      for(const v of src?.variants||[]){const name=v?.attributes?.color?.name;const u=(v?.images||[]).map(x=>typeof x==='string'?x:x?.url).find(u=>typeof u==='string'&&/^https:\/\//.test(u));
+       if(!name||!u||seen.has(name))continue;seen.add(name);colors.push({name,url:u});}
+      const startAt=Math.max(0,colors.findIndex(c=>c.url===bp.image));
+      const ordered=colors.slice(startAt).concat(colors.slice(0,startAt));
+      const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+      if(ordered.length>1&&!reduce?.matches){
+       // Preload and keep only photos that actually load; a single verified photo stays static.
+       Promise.all(ordered.map(c=>new Promise(ok=>{const t=new Image();t.onload=()=>ok(t.naturalWidth?c:null);t.onerror=()=>ok(null);t.src=c.url;}))).then(list=>{
+        const ok=list.filter(Boolean);if(ok.length<2)return;
+        let i=0,front=img,rear=back;front.src=ok[0].url;front.alt='Rule #1 Tee — '+ok[0].name;
+        front.dataset.vaultRotor=rear.dataset.vaultRotor='on';
+        setInterval(()=>{
+         if(document.hidden||reduce?.matches||!front.isConnected)return;
+         i=(i+1)%ok.length;const c=ok[i];rear.src=c.url;
+         (rear.decode?rear.decode():Promise.resolve()).catch(()=>{}).then(()=>{
+          rear.style.opacity='1';front.style.opacity='0';rear.alt='Rule #1 Tee — '+c.name;rear.removeAttribute('aria-hidden');front.alt='';front.setAttribute('aria-hidden','true');
+          [front,rear]=[rear,front];
+         });
+        },3500);
+       });
+      }
+     }
+     hero.onclick=()=>window.openVaultListing(liveCatalog.findIndex(p=>p.slug==='rule-1-tee'));inner.append(hero);}
     if(oldFeature&&!document.getElementById('vault-bpbp-feature')){
      const feature=document.createElement('section');feature.id='vault-bpbp-feature';
      feature.style.cssText='text-align:center;padding:24px 16px;margin:16px auto;max-width:650px;color:inherit';
@@ -261,7 +297,7 @@ bpFix=bpFix.replace(bpFixAnchor,()=>String.raw`
      if(!url)return;
      item.image=url;
      for(const img of document.querySelectorAll('img')){
-      if((previous&&img.getAttribute('src')===previous&&previous!==url&&img.closest('#vault-bpbp-feature,[data-bpbp-hero]'))||(item.slug==='rule-1-tee'&&img.closest('#vault-bpbp-feature,[data-bpbp-hero]')))img.src=url;
+      if((previous&&img.getAttribute('src')===previous&&previous!==url&&img.closest('#vault-bpbp-feature,[data-bpbp-hero]'))||(item.slug==='rule-1-tee'&&img.closest('#vault-bpbp-feature,[data-bpbp-hero]')))if(img.dataset.vaultRotor!=='on')img.src=url;
      }
      renderProducts();
     }).catch(()=>{});
@@ -340,3 +376,150 @@ function vaultScheduleAllPhotos(){
 }
 `+allRenderAnchor+'vaultScheduleAllPhotos();');
 fs.writeFileSync(output,allPhotos);
+
+// Consolidated published catalog: one complete, de-duplicated request to the Netlify proxy
+// (which paginates Fourthwall server-side) replaces the oversize size=100 loop that returned 502.
+// Prices come only from live (or clearly-labelled last-verified) Fourthwall variants.
+let catalogPage=fs.readFileSync(output,'utf8');
+function patchCatalog(a,b,label){if(catalogPage.split(a).length!==2)throw Error('Catalog consolidation anchor mismatch: '+label);catalogPage=catalogPage.replace(a,()=>b);}
+const publishedFn=catalogPage.match(/async function published\(\)\{[\s\S]*?return publishedProducts;\n\}/);
+if(!publishedFn||!publishedFn[0].includes("size=100"))throw Error('Catalog consolidation anchor mismatch: published()');
+patchCatalog(publishedFn[0],String.raw`async function published(){
+ if(publishedProducts)return publishedProducts;
+ const d=await fw('/collections/all/products');
+ const meta=d?.vault||{stale:false};window.vaultCatalogMeta=meta;
+ const list=[];const seen=new Set();
+ for(const item of listFrom(d)){if(!item?.slug||seen.has(item.id||item.slug)||seen.has(item.slug))continue;seen.add(item.id||item.slug);seen.add(item.slug);list.push(item)}
+ if(!list.length)throw Error('Fourthwall returned no published products.');
+ publishedProducts=list.filter(x=>!x.access?.type||x.access.type==='PUBLIC');
+ vaultShowCatalogStatus(meta);
+ return publishedProducts;
+}`,'published()');
+patchCatalog('let publishedProducts=null;',String.raw`let publishedProducts=null;
+const vaultFromPrice=x=>{const n=(x?.variants||[]).map(v=>Number(v.unitPrice?.value)).filter(n=>Number.isFinite(n)&&n>0);return n.length?Math.min(...n):0};
+function vaultShowCatalogStatus(meta){
+ document.getElementById('vault-catalog-stale')?.remove();
+ if(!meta?.stale)return;
+ const when=meta.fetchedAt?new Date(meta.fetchedAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';
+ const note=document.createElement('p');note.id='vault-catalog-stale';note.setAttribute('role','status');
+ note.style.cssText='margin:12px auto;max-width:900px;padding:12px 16px;border:1px solid #b59a45;border-radius:10px;background:#171512;color:#f0ce65;font:600 13px/1.5 system-ui,sans-serif;text-align:center';
+ note.textContent='Live store connection is temporarily unavailable. Showing the last verified catalog'+(when?' ('+when+')':'')+'. Prices and sizes are re-checked live before anything can be added to the cart.';
+ document.getElementById('productGrid')?.before(note);
+}`,'catalog status');
+patchCatalog('const listing=await published().catch(()=>[]);',"const listing=await published().catch(e=>{window.vaultCatalogMeta={stale:true,reason:e.message};vaultShowCatalogStatus(window.vaultCatalogMeta);return [];});",'listing fallback');
+patchCatalog('price:Number(match.variants?.[0]?.unitPrice?.value)||0','price:vaultFromPrice(match)','original price');
+patchCatalog('price:Number(item.variants?.[0]?.unitPrice?.value)||0','price:vaultFromPrice(item)','listing price');
+patchCatalog("/shirt|tee/i.test(name)?'tees':/hat|cap/i.test(name)?'hats':'accessories'","/shirt|tee|long\\s*sleeve/i.test(name)?'tees':/\\b(?:hat|cap)\\b/i.test(name)?'extras':'accessories'",'categories');
+patchCatalog("for(const item of liveCatalog.filter(p=>p.slug==='block-letter-j-1-rule')){",String.raw`{const vaultLive=new Map(listing.map(x=>[x.slug,x]));for(const p of liveCatalog){const x=p.slug&&vaultLive.get(p.slug);const price=x&&vaultFromPrice(x);if(price)p.price=price;}}
+   for(const item of liveCatalog.filter(p=>p.slug==='block-letter-j-1-rule')){`,'seed prices');
+patchCatalog("<div class=\"price\">${p.cap?'':'From '}${money(p.price)}</div>","<div class=\"price\">${p.cap?'':'From '}${money(p.price)}${window.vaultCatalogMeta?.stale&&p.slug?' <small>(last verified)</small>':''}</div>",'stale price label');
+// Shop All photo recovery runs outside the commerce script, where fw() is not in scope (threw "fw is not defined").
+patchCatalog('async function fw(path,opts={}){','window.vaultFw=(...a)=>fw(...a);\nasync function fw(path,opts={}){','fw export');
+patchCatalog("vaultAllPhotoCache.set(p.slug,fw('/products/'","vaultAllPhotoCache.set(p.slug,window.vaultFw('/products/'",'photo recovery fw');
+// Legacy approved-artwork cards: never auto-attach an unrelated listing (e.g. a T-shirt card to a hoodie,
+// or the unpublished Crowned Duo to another Imperial Meditation tee). Ties fall back to the existing chooser.
+patchCatalog("1020:['crowned duo','imperial meditation']","1020:['crowned duo']",'crowned duo alias');
+patchCatalog(" const scored=list.map(x=>{"," const scored=list.filter(x=>!(/t-shirt|\\btee\\b/i.test(p.name)&&/hoodie/i.test(x.name||x.title||''))).map(x=>{",'match garment type');
+patchCatalog(" return scored[0]?.score>=65?scored[0].item:null;"," return scored[0]?.score>=65&&scored[0].score>(scored[1]?.score||0)?scored[0].item:null;",'match uniqueness');
+fs.writeFileSync(output,catalogPage);
+console.log('Published catalog consolidated: complete pagination, de-duplication, live prices, stale fallback');
+
+// Retire the 20 legacy original-artwork tee cards (DEFAULT_PRODUCTS ids 1001-1020) from every customer-facing
+// catalog and category view. They duplicated published Fourthwall listings ("VIEW LIVE PRICE" cards).
+// The artwork stays in the source data and in Owner Access; only the storefront grid stops rendering it.
+// The old one-to-one swap loop is also disabled so each published product appears once, through the
+// canonical listing path, with its own Fourthwall image, price, brand and category.
+{
+ let legacyPage=fs.readFileSync(output,'utf8');
+ const retire=(a,b,label)=>{if(legacyPage.split(a).length!==2)throw Error('Legacy artwork retirement anchor mismatch: '+label);legacyPage=legacyPage.replace(a,b);};
+ retire(" const originalGarments=products.filter(p=>!window.vaultReplacedOriginalIds?.has(p.id)&&",
+        " const originalGarments=products.filter(p=>!(p.id>=1001&&p.id<=1020)&&!p.teeApproved&&!window.vaultReplacedOriginalIds?.has(p.id)&&",'grid filter');
+ retire("for(const old of DEFAULT_PRODUCTS.filter(p=>p.id>=1001&&p.id<=1020)){",
+        "for(const old of []){ /* legacy artwork swap retired: published listings render canonically */",'swap loop');
+ fs.writeFileSync(output,legacyPage);
+ console.log('Legacy original-artwork cards retired from customer-facing catalog views');
+}
+
+// VAULT DISPLAY feature campaign: Blessed People Bless People Rule #1 Tee.
+// Fixed absolute deadline, Jan 8 2027 12:01 AM CST = 2027-01-08T06:01:00Z. The countdown no longer
+// reads or writes a per-browser end time, so refreshing, a new device or cleared storage cannot reset it,
+// and the viewer's timezone does not matter (only epoch milliseconds are compared).
+// At expiry only the feature campaign ends: the timer shows zeros and "FEATURE ENDED", the color rotation
+// stops on the current Rule #1 Tee photo, and no other product is selected automatically. The store,
+// catalog, cart, checkout and the Rule #1 Tee listing stay available.
+{
+ let cdPage=fs.readFileSync(output,'utf8');
+ const cd=(a,b,label)=>{if(cdPage.split(a).length!==2)throw Error('Feature countdown anchor mismatch: '+label);cdPage=cdPage.replace(a,()=>b);};
+ const DEADLINE='Date.UTC(2027,0,8,6,1,0)';
+ cd("let drop=read('tv_drop',{title:'THE VAULT',desc:'The $2.40 hat is featured in THE VAULT for this timed release.',end:Date.now()+24*3600000,open:true});",
+    "const VAULT_FEATURE_DEADLINE="+DEADLINE+"; /* 2027-01-08T06:01:00Z = Jan 8 2027 12:01 AM CST */\nwindow.VAULT_FEATURE_DEADLINE=VAULT_FEATURE_DEADLINE;window.vaultFeatureEnded=()=>Date.now()>=VAULT_FEATURE_DEADLINE;\nlet drop={title:'THE VAULT',desc:'Blessed People Bless People Rule #1 Tee is featured in THE VAULT DISPLAY.',end:VAULT_FEATURE_DEADLINE,open:true};",'drop state');
+ cd("function renderHat(){let left=drop.end-Date.now(),expired=left<=0||!drop.open;document.getElementById('dropTitle').textContent='THE VAULT';document.getElementById('dropDesc').textContent='The $2.40 hat is featured in THE VAULT for this timed release.';let timer=document.getElementById('timer');timer.classList.toggle('expired',expired);document.getElementById('timerState').textContent=expired?'● VAULT CLOSED':'● RELEASE WINDOW LIVE';document.getElementById('heroVault').classList.toggle('is-open',!expired);document.getElementById('heroVault').classList.toggle('is-closed',expired);document.getElementById('doorLabel').textContent=expired?'VAULT CLOSED':'VAULT OPEN';document.getElementById('enterDrop').disabled=expired;document.getElementById('enterDrop').style.opacity=expired?'.45':'1';",
+    "function renderHat(){drop.end=VAULT_FEATURE_DEADLINE;drop.open=true;let left=VAULT_FEATURE_DEADLINE-Date.now(),expired=left<=0;document.getElementById('dropTitle').textContent='THE VAULT DISPLAY';document.getElementById('dropDesc').textContent=expired?'The Blessed People Bless People Rule #1 Tee VAULT DISPLAY feature has ended. The tee and the full store remain available.':'Blessed People Bless People Rule #1 Tee is featured in THE VAULT DISPLAY until Jan 8, 2027, 12:01 AM CST.';let timer=document.getElementById('timer');timer.classList.toggle('expired',expired);timer.dataset.deadline=new Date(VAULT_FEATURE_DEADLINE).toISOString();document.getElementById('timerState').textContent=expired?'● FEATURE ENDED':'● FEATURE LIVE';document.getElementById('heroVault').classList.add('is-open');document.getElementById('heroVault').classList.remove('is-closed');document.getElementById('doorLabel').textContent='VAULT OPEN';document.getElementById('enterDrop').disabled=false;document.getElementById('enterDrop').style.opacity='1';",'render');
+ cd("<p>When this release timer reaches zero, the display closes. The owner can open a new window for the next drop.</p>",
+    "<p>Featured in THE VAULT DISPLAY until Jan 8, 2027, 12:01 AM CST. When the timer reaches zero, only the feature ends; the store stays open.</p>",'section copy');
+ cd("<div style=\"color:#aaa;font-size:13px;line-height:1.6\" id=\"dropDesc\">The $2.40 hat is featured in THE VAULT for this timed release.</div>",
+    "<div style=\"color:#aaa;font-size:13px;line-height:1.6\" id=\"dropDesc\">Blessed People Bless People Rule #1 Tee is featured in THE VAULT DISPLAY until Jan 8, 2027, 12:01 AM CST.</div>",'initial copy');
+ cd("document.getElementById('enterDrop').onclick=()=>{if(drop.open&&drop.end>Date.now())document.getElementById('hatDisplay').scrollIntoView({behavior:'smooth',block:'center'});else notify('This release window is closed.')};",
+    "document.getElementById('enterDrop').onclick=()=>document.getElementById('heroVault').scrollIntoView({behavior:'smooth',block:'center'});",'enter button');
+ cd("setInterval(()=>{if(drop.open&&drop.end<=Date.now()){drop.open=false;save()}renderHat()},1000);",
+    "setInterval(renderHat,1000);",'tick');
+ // Owner timer controls cannot move or close this fixed campaign; a new feature needs explicit owner approval in code.
+ cd("document.getElementById('startTimer').onclick=()=>{",
+    "document.getElementById('startTimer').onclick=()=>{notify('This VAULT DISPLAY feature ends at a fixed time: Jan 8, 2027, 12:01 AM CST.');return;",'owner start');
+ cd("document.getElementById('closeVaultNow').onclick=()=>{",
+    "document.getElementById('closeVaultNow').onclick=()=>{notify('This VAULT DISPLAY feature ends at a fixed time: Jan 8, 2027, 12:01 AM CST.');return;",'owner close');
+ cd("if(document.hidden||reduce?.matches||!front.isConnected)return;",
+    "if(document.hidden||reduce?.matches||!front.isConnected||window.vaultFeatureEnded?.())return;",'rotation stop');
+ if(/Date\.now\(\)\+24\*3600000/.test(cdPage))throw Error('Rolling 24-hour countdown still present');
+ fs.writeFileSync(output,cdPage);
+ console.log('VAULT DISPLAY feature countdown fixed to 2027-01-08T06:01:00Z');
+}
+
+// SKUB DOSE playlist: owner-supplied original CONAN (Bar-Barian Chronicles.I) MP3 becomes the opening track.
+// The three existing embedded songs are kept in order after it. The FREE FREESTYLE 1:48 hand-off is tied to
+// that track by title, not by playlist position, so CONAN always plays to its natural end.
+{
+ const conanPath='assets/audio/skub-dose-conan-bar-barian-chronicles-i.mp3';
+ const conanFile=path.join(root,conanPath);
+ if(!fs.existsSync(conanFile))throw Error('CONAN audio file missing');
+ const head=fs.readFileSync(conanFile).subarray(0,3).toString('latin1');
+ if(head!=='ID3')throw Error('CONAN audio file is not an MP3');
+ let mPage=fs.readFileSync(output,'utf8');
+ const mx=(a,b,label)=>{if(mPage.split(a).length!==2)throw Error('Music anchor mismatch: '+label);mPage=mPage.replace(a,()=>b);};
+ const conanTitle='CONAN (Bar-Barian Chronicles.I)';
+ mx("const tracks=[\n{title:'FREE FREESTYLE',",
+    "const tracks=[\n{title:'"+conanTitle+"',src:'/"+conanPath+"'},\n{title:'FREE FREESTYLE',",'playlist start');
+ mx("audio.addEventListener('timeupdate',()=>{if(index===0 && audio.currentTime>=108){",
+    "audio.addEventListener('timeupdate',()=>{if(tracks[index].title==='FREE FREESTYLE' && audio.currentTime>=108){",'freestyle 1:48');
+ mx('<div id="vmpTitle">SKUB DOSE · FREE FREESTYLE</div>',
+    '<div id="vmpTitle">SKUB DOSE · '+conanTitle+'</div>','initial title');
+ for(const t of ["{title:'FREE FREESTYLE',","{title:'Good Fellas',","{title:'Fuckn"])if(!mPage.includes(t))throw Error('Existing track missing: '+t);
+ fs.writeFileSync(output,mPage);
+ console.log('CONAN (Bar-Barian Chronicles.I) added as opening SKUB DOSE track');
+}
+
+// SHOP ALL PIECES is the default catalog view on first entry: every published product renders
+// without a click. Brand tiles (incl. Imperial Meditation) and the category bar still narrow the
+// view; SHOP ALL PIECES / ALL PIECES reset it. Initial load does not scroll and the hero is untouched.
+{
+ let sPage=fs.readFileSync(output,'utf8');
+ const sx=(a,b,label)=>{if(sPage.split(a).length!==2)throw Error('Shop All default anchor mismatch: '+label);sPage=sPage.replace(a,()=>b);};
+ sx("let showEveryBrand=false;\nwindow.showVaultCatalog=",
+    "let showEveryBrand=true;\nwindow.showVaultCatalog=",'initial all brands');
+ sx("let vaultView='collections';\nconst APPROVED_COLLECTION_COVERS=",
+    "let vaultView='pieces';\nconst APPROVED_COLLECTION_COVERS=",'initial pieces view');
+ // No brand tile reads "SELECTED" while the full catalog is shown.
+ sx("btn.className='brandtile'+(activeBrand===i?' active':'');btn.innerHTML=`<div class=\"brandshot\">${teeArt(i)}</div><strong>${escapeHtml(b)}</strong><span class=\"openline\">${activeBrand===i?'SELECTED ✓':'VIEW COLLECTION　→'}</span>`;",
+    "const vaultTileOn=!showEveryBrand&&activeBrand===i;btn.className='brandtile'+(vaultTileOn?' active':'');btn.innerHTML=`<div class=\"brandshot\">${teeArt(i)}</div><strong>${escapeHtml(b)}</strong><span class=\"openline\">${vaultTileOn?'SELECTED ✓':'VIEW COLLECTION　→'}</span>`;",'brand tile state');
+ // Re-sync tile highlight when returning to the full catalog.
+ sx("window.showVaultCatalog=function(){showEveryBrand=true;setVaultCategory('all');};",
+    "window.showVaultCatalog=function(){showEveryBrand=true;renderBrands();setVaultCategory('all');};",'reset tiles');
+ sx("document.querySelectorAll('.brandtile').forEach((b,i)=>b.classList.toggle('active',i===activeBrand));",
+    "document.querySelectorAll('.brandtile').forEach((b,i)=>b.classList.toggle('active',!showEveryBrand&&i===activeBrand));",'brand tile highlight');
+ // Shop All now renders while the page is still loading; wait for the store helper before recovering photos.
+ // The published-catalog render that follows schedules recovery again once the helper exists.
+ sx("function vaultRecoverAllPhoto(card,p){\n if(!showEveryBrand||!card||!p.slug)return;",
+    "function vaultRecoverAllPhoto(card,p){\n if(!showEveryBrand||!card||!p.slug||typeof window.vaultFw!=='function')return;",'photo recovery guard');
+ fs.writeFileSync(output,sPage);
+ console.log('SHOP ALL PIECES set as the default catalog view on first entry');
+}
