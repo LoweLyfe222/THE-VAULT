@@ -523,3 +523,39 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
  fs.writeFileSync(output,sPage);
  console.log('SHOP ALL PIECES set as the default catalog view on first entry');
 }
+
+// SURVYVAL — The Timeless Empire Knitted Bomber (live Fourthwall product 3c953106-…): the live catalog
+// already returns it, but the generic name rules filed it under an unlisted 'accessories' category with a
+// string brand, so it was absent from the SURVYVAL collection and every category tab. Assign it to the
+// SURVYVAL line (brand index 0) and a new JACKETS & OUTERWEAR category, and show its real front/back/angle
+// photos from the live product detail. Price, sizes and the in-Vault cart flow stay on the live data.
+{
+ let jPage=fs.readFileSync(output,'utf8');
+ const jx=(a,b,label)=>{if(jPage.split(a).length!==2)throw Error('Jackets category anchor mismatch: '+label);jPage=jPage.replace(a,()=>b);};
+ jx("const vaultCategories={all:'ALL PIECES',tees:'T-SHIRTS',hoodies:'HOODIES',extras:'HATS & ACCESSORIES'};",
+    "const vaultCategories={all:'ALL PIECES',tees:'T-SHIRTS',hoodies:'HOODIES',jackets:'JACKETS & OUTERWEAR',extras:'HATS & ACCESSORIES'};",'category names');
+ jx('<button type="button" class="category-choice" data-category="hoodies" onclick="setVaultCategory(\'hoodies\')">HOODIES</button>',
+    '<button type="button" class="category-choice" data-category="hoodies" onclick="setVaultCategory(\'hoodies\')">HOODIES</button><button type="button" class="category-choice" data-category="jackets" onclick="setVaultCategory(\'jackets\')">JACKETS &amp; OUTERWEAR</button>','category button');
+ jx('/* vault published catalog ready */ renderProducts();',String.raw`{const vaultBomber=listing.find(x=>x.id==='3c953106-86c8-4692-8761-5fdbaaba02a2');
+    for(const item of liveCatalog.filter(p=>vaultBomber&&p.slug===vaultBomber.slug)){item.brand=0;item.category='jackets';}}
+   /* vault published catalog ready */ renderProducts();`,'bomber assignment');
+ jx("const data=await fw('/products/'+encodeURIComponent(p.slug));",String.raw`const data=await fw('/products/'+encodeURIComponent(p.slug));
+  if(data?.id==='3c953106-86c8-4692-8761-5fdbaaba02a2'&&sel.isConnected){
+   const body=document.getElementById('vault-live-body'),picture=body?.querySelector('img');
+   // Fourthwall repeats the same six views per size: front, back, then four angles.
+   const urls=[...new Set((data.images||[]).map(x=>x?.url).filter(u=>typeof u==='string'&&/^https:\/\//.test(u)))].slice(0,6);
+   if(picture&&urls.length>1&&!body.querySelector('[data-vault-views]')){
+    const gallery=document.createElement('div');gallery.dataset.vaultViews='1';gallery.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';
+    const heading=document.createElement('strong');heading.textContent='PRODUCT VIEWS — tap to see front & back';heading.style.width='100%';gallery.append(heading);
+    urls.forEach((url,index)=>{
+     const button=document.createElement('button');button.type='button';button.style.cssText='background:#171512;color:white;border:1px solid #c7a96a;border-radius:8px;padding:5px;width:90px;cursor:pointer';
+     const thumb=document.createElement('img');thumb.src=url;thumb.loading='lazy';thumb.alt=p.name+' — '+(['Front','Back'][index]||'View '+(index+1));thumb.style.cssText='width:100%;height:90px;object-fit:contain';
+     const label=document.createElement('span');label.textContent=['Front','Back'][index]||'View '+(index+1);button.append(thumb,label);
+     button.onclick=()=>{picture.src=url;picture.scrollIntoView({block:'nearest',behavior:'smooth'});};gallery.append(button);
+    });
+    picture.after(gallery);
+   }
+  }`,'bomber views');
+ fs.writeFileSync(output,jPage);
+ console.log('Timeless Empire Knitted Bomber filed under SURVYVAL · JACKETS & OUTERWEAR');
+}
