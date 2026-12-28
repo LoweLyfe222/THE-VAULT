@@ -538,9 +538,10 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
     '<button type="button" class="category-choice" data-category="hoodies" onclick="setVaultCategory(\'hoodies\')">HOODIES</button><button type="button" class="category-choice" data-category="jackets" onclick="setVaultCategory(\'jackets\')">JACKETS &amp; OUTERWEAR</button>','category button');
  jx('/* vault published catalog ready */ renderProducts();',String.raw`{const vaultBomber=listing.find(x=>x.id==='3c953106-86c8-4692-8761-5fdbaaba02a2');
     for(const item of liveCatalog.filter(p=>vaultBomber&&p.slug===vaultBomber.slug)){item.brand=0;item.category='jackets';}}
+   {const newLegends=new Set(["c5657292-a915-47ce-bdfb-48e23bb55175","2d14653d-3175-476f-a5c9-27b9e2afff06","a4428fb4-b142-4793-b9f2-a497893b2b9c","b9e46e4f-ab5b-48a5-adb6-524ac91a45d6","c408abcc-3533-4d70-bb4f-0969e537a8e3","6db8a4e2-ae2c-494f-b0da-33fc781bf269","2a01d113-ab1b-484f-82cb-bd2e26527328","33edc63c-9d1d-4ab9-9c23-696d6de60ea6"]);const slugs=new Set(listing.filter(x=>newLegends.has(x.id)).map(x=>x.slug));for(const item of liveCatalog.filter(p=>slugs.has(p.slug))){item.brand=0;item.category='tees';}}
    /* vault published catalog ready */ renderProducts();`,'bomber assignment');
  jx("const data=await fw('/products/'+encodeURIComponent(p.slug));",String.raw`const data=await fw('/products/'+encodeURIComponent(p.slug));
-  if(data?.id==='3c953106-86c8-4692-8761-5fdbaaba02a2'&&sel.isConnected){
+  if((data?.id==='3c953106-86c8-4692-8761-5fdbaaba02a2'||["c5657292-a915-47ce-bdfb-48e23bb55175","2d14653d-3175-476f-a5c9-27b9e2afff06","a4428fb4-b142-4793-b9f2-a497893b2b9c","b9e46e4f-ab5b-48a5-adb6-524ac91a45d6","c408abcc-3533-4d70-bb4f-0969e537a8e3","6db8a4e2-ae2c-494f-b0da-33fc781bf269","2a01d113-ab1b-484f-82cb-bd2e26527328","33edc63c-9d1d-4ab9-9c23-696d6de60ea6"].includes(data?.id))&&sel.isConnected){
    const body=document.getElementById('vault-live-body'),picture=body?.querySelector('img');
    // Fourthwall repeats the same six views per size: front, back, then four angles.
    const urls=[...new Set((data.images||[]).map(x=>x?.url).filter(u=>typeof u==='string'&&/^https:\/\//.test(u)))].slice(0,6);
