@@ -345,7 +345,7 @@ function vaultRecoverAllPhoto(card,p){
    if(!showEveryBrand||!card.isConnected)return;
    const old=card.querySelector('img,.vault-live-no-photo,[role="img"]');
    if(!old||(old.tagName==='IMG'&&old.complete&&old.naturalWidth))return;
-   const candidates=[...new Set(urls)];
+   const candidates=[...new Set(p.backFirstImage?[p.backFirstImage,...urls]:urls)];
    function attempt(i){
     if(i>=candidates.length||!showEveryBrand||!card.isConnected)return;
     const probe=new Image();probe.onload=()=>{
@@ -357,7 +357,7 @@ function vaultRecoverAllPhoto(card,p){
    }attempt(0);
   });
  };
- if(current&&!current.complete){current.addEventListener('error',recover,{once:true});setTimeout(()=>{if(!current.naturalWidth)recover();},1500);}else recover();
+ if(current&&!current.complete){current.addEventListener('error',recover,{once:true});if(!p.backFirstImage)setTimeout(()=>{if(!current.naturalWidth)recover();},1500);}else recover();
 }
 `+allCardAnchor);
 const allRenderAnchor='function renderProducts(){';
