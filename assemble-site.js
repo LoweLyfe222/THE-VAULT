@@ -539,6 +539,10 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
  jx('/* vault published catalog ready */ renderProducts();',String.raw`{const vaultBomber=listing.find(x=>x.id==='3c953106-86c8-4692-8761-5fdbaaba02a2');
     for(const item of liveCatalog.filter(p=>vaultBomber&&p.slug===vaultBomber.slug)){item.brand=0;item.category='jackets';}}
    {const newLegends=new Set(["c5657292-a915-47ce-bdfb-48e23bb55175","2d14653d-3175-476f-a5c9-27b9e2afff06","a4428fb4-b142-4793-b9f2-a497893b2b9c","b9e46e4f-ab5b-48a5-adb6-524ac91a45d6","c408abcc-3533-4d70-bb4f-0969e537a8e3","6db8a4e2-ae2c-494f-b0da-33fc781bf269","2a01d113-ab1b-484f-82cb-bd2e26527328","33edc63c-9d1d-4ab9-9c23-696d6de60ea6"]);const slugs=new Set(listing.filter(x=>newLegends.has(x.id)).map(x=>x.slug));for(const item of liveCatalog.filter(p=>slugs.has(p.slug))){item.brand=0;item.category='tees';}}
+   // Unsung Legends/Heroes: the verified second distinct published image is the back.
+   {const backFirstIds=new Set(["33edc63c-9d1d-4ab9-9c23-696d6de60ea6","2a01d113-ab1b-484f-82cb-bd2e26527328","6db8a4e2-ae2c-494f-b0da-33fc781bf269","c408abcc-3533-4d70-bb4f-0969e537a8e3","b9e46e4f-ab5b-48a5-adb6-524ac91a45d6","2d14653d-3175-476f-a5c9-27b9e2afff06","a4428fb4-b142-4793-b9f2-a497893b2b9c","c5657292-a915-47ce-bdfb-48e23bb55175","a793f9a6-f892-4990-bf1a-1338b7680b2d","b17f92e5-8c12-463e-89b4-4c53015dada9","10bc2314-54d5-41a3-87cc-2dbdf4cebf77","cb1d76d3-7a82-4ef2-bec5-1b16cde92bfb","4d3b9eef-060c-4125-883d-47ffb107c788","1e3840c0-664e-4384-a060-6fbad94a9046"]);
+    const backFirst=new Map(listing.filter(x=>backFirstIds.has(x.id)).map(x=>[x.slug,[...new Set((x.images||[]).map(img=>img?.url).filter(u=>typeof u==='string'&&/^https:\/\//.test(u)))]]));
+    for(const p of liveCatalog){const views=backFirst.get(p.slug);if(views?.length>1&&views[0]===p.image)p.backFirstImage=views[1];}}
    /* vault published catalog ready */ renderProducts();`,'bomber assignment');
  jx("const data=await fw('/products/'+encodeURIComponent(p.slug));",String.raw`const data=await fw('/products/'+encodeURIComponent(p.slug));
   if((data?.id==='3c953106-86c8-4692-8761-5fdbaaba02a2'||["c5657292-a915-47ce-bdfb-48e23bb55175","2d14653d-3175-476f-a5c9-27b9e2afff06","a4428fb4-b142-4793-b9f2-a497893b2b9c","b9e46e4f-ab5b-48a5-adb6-524ac91a45d6","c408abcc-3533-4d70-bb4f-0969e537a8e3","6db8a4e2-ae2c-494f-b0da-33fc781bf269","2a01d113-ab1b-484f-82cb-bd2e26527328","33edc63c-9d1d-4ab9-9c23-696d6de60ea6"].includes(data?.id))&&sel.isConnected){
@@ -557,6 +561,11 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
     picture.after(gallery);
    }
   }`,'bomber views');
+ jx("const photo=p.image?`<img src=\"${p.image}\" alt=\"${title}\" loading=\"lazy\">`:","const photo=(p.backFirstImage||p.image)?`<img src=\"${p.backFirstImage||p.image}\" alt=\"${title}\" loading=\"lazy\">`:","Unsung card initial image");
+ jx("const photo=p.image?`<img src=\"${p.image}\" alt=\"${title}\">`:","const photo=(p.backFirstImage||p.image)?`<img src=\"${p.backFirstImage||p.image}\" alt=\"${title}\">`:","Unsung detail initial image");
+ jx("function populate(){\n  sel.replaceChildren();variants.filter(v=>!color||colorOf(v)===color).forEach(v=>{","function populate(initial=false){\n  sel.replaceChildren();variants.filter(v=>!color||colorOf(v)===color).forEach(v=>{","Preserve existing image on first size load");
+ jx("const v=variants.find(v=>v.id===sel.value);if(picture&&imageOf(v))picture.src=imageOf(v);\n  }","const v=variants.find(v=>v.id===sel.value);if(picture&&imageOf(v)&&!(initial&&p.backFirstImage))picture.src=imageOf(v);\n  }","Keep back on initial modal load");
+ jx("  populate();\n  status.textContent='Select your size and add to THE VAULT cart.';","  populate(true);\n  status.textContent='Select your size and add to THE VAULT cart.';","Initialize existing size selection");
  fs.writeFileSync(output,jPage);
  console.log('Timeless Empire Knitted Bomber filed under SURVYVAL · JACKETS & OUTERWEAR');
 }
