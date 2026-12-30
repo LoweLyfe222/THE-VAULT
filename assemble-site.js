@@ -646,3 +646,29 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
  fs.writeFileSync(output,page);
  console.log('Compact native product share, remembered size and funnel events installed');
 }
+
+// SURVYVAL INTELLIGENCE — first-party event signals via tiny static resources and existing private Netlify request logs.
+{
+ let page=fs.readFileSync(output,'utf8');
+ const changes=[
+  {
+    "from": "function vaultTrack(event,params){try{if(typeof window.fbq==='function')window.fbq('track',event,params)}catch(e){}}",
+    "to": "function vaultTrack(event,params){try{if(typeof window.fbq==='function')window.fbq('track',event,params)}catch(e){}try{const name={ViewContent:'view',AddToCart:'cart',InitiateCheckout:'checkout'}[event];if(name)window.vaultInsight?.(name,params)}catch(e){}}"
+  },
+  {
+    "from": "await navigator.share({title:p.name,text:'THE VAULT EMPIRE',url});return",
+    "to": "await navigator.share({title:p.name,text:'THE VAULT EMPIRE',url});window.vaultInsight?.('share',{content_ids:[p.slug]});return"
+  },
+  {
+    "from": "await navigator.clipboard.writeText(url);feedback.textContent='Link copied';",
+    "to": "await navigator.clipboard.writeText(url);window.vaultInsight?.('share',{content_ids:[p.slug]});feedback.textContent='Link copied';"
+  }
+];
+ for(const {from,to} of changes){if(page.split(from).length!==2)throw Error('Intelligence anchor mismatch: '+from.slice(0,90));page=page.replace(from,()=>to);}
+ const source=fs.readFileSync(path.join(root,'vault-insights.js'),'utf8');
+ if(page.split('</head>').length!==2||/<\/script/i.test(source))throw Error('Intelligence script guard failed');
+ page=page.replace('</head>',()=>'<script>'+source+'</script></head>');
+ for(const name of ['vault-insights','vault-insights-qa']){const dir=path.join(root,name);fs.mkdirSync(dir,{recursive:true});for(const ev of ['session','page','view','cart','checkout','share'])fs.writeFileSync(path.join(dir,ev+'.txt'),'OK\n');}
+ fs.writeFileSync(output,page);
+ console.log('SURVYVAL INTELLIGENCE first-party signals installed; no dashboard data published');
+}
