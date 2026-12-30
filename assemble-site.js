@@ -569,3 +569,15 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
  fs.writeFileSync(output,jPage);
  console.log('Timeless Empire Knitted Bomber filed under SURVYVAL · JACKETS & OUTERWEAR');
 }
+
+
+// Direct product links reuse the existing catalog, product dialog and checkout.
+{
+ let linkPage=fs.readFileSync(output,'utf8');
+ const lx=(a,b,label)=>{if(linkPage.split(a).length!==2)throw Error('Product link anchor mismatch: '+label);linkPage=linkPage.replace(a,()=>b);};
+ lx("const original=window.openVaultListing;\nwindow.openVaultListing=function(i){","const original=window.openVaultListing;\n const vaultProductDialog=$('vault-live-detail');\n const vaultProductLink=slug=>{const url=new URL('/',location.origin);url.searchParams.set('product',slug);return url.href;};\n function vaultSetProductURL(slug){\n  try{const url=new URL(location.href);if(slug)url.searchParams.set('product',slug);else url.searchParams.delete('product');if(url.href!==location.href)history.replaceState(history.state,'',url.href);}catch(e){console.warn('Product URL could not be updated',e);}\n }\n vaultProductDialog?.addEventListener('close',()=>{if(!vaultProductDialog.open)vaultSetProductURL(null);});\n window.openVaultListing=function(i){","existing product dialog");
+ lx("body.appendChild(block);const cartShortcut=","body.appendChild(block);\n vaultSetProductURL(p.slug);\n const share=document.createElement('button');share.type='button';share.className='outlinebtn';share.textContent='COPY PRODUCT LINK';share.style.cssText='display:block;width:100%;margin-top:12px;padding:12px';\n share.addEventListener('click',async()=>{\n  const url=vaultProductLink(p.slug);\n  try{await navigator.clipboard.writeText(url);share.textContent='LINK COPIED';}catch(e){window.prompt('Copy this direct product link:',url);}\n });\n body.appendChild(share);\n const cartShortcut=","copy product link");
+ lx("/* vault published catalog ready */ renderProducts();","/* vault published catalog ready */ renderProducts();\n const vaultRequestedSlug=new URLSearchParams(location.search).get('product');\n if(vaultRequestedSlug){\n  const vaultRequestedIndex=liveCatalog.findIndex(p=>p.slug===vaultRequestedSlug&&listing.some(x=>x.slug===p.slug)&&!p.cap);\n  if(vaultRequestedIndex>=0){\n   window.openVaultListing(vaultRequestedIndex);\n  }else{\n   const note=document.createElement('p');note.setAttribute('role','status');note.style.cssText='max-width:900px;margin:12px auto;padding:12px;text-align:center;color:inherit';\n   note.textContent=listing.length?'This product is no longer available. You can still shop all pieces below.':'We could not load this product right now. Please refresh to try again or shop the collection.';\n   document.getElementById('productGrid')?.before(note);\n   if(listing.length)vaultSetProductURL(null);\n  }\n }","open exact published link after catalog loads");
+ fs.writeFileSync(output,linkPage);
+ console.log('Direct links enabled for published Vault products');
+}
