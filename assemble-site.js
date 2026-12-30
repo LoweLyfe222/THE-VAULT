@@ -581,3 +581,68 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
  fs.writeFileSync(output,linkPage);
  console.log('Direct links enabled for published Vault products');
 }
+
+// Conversion refinements; preserve the approved catalog and existing Fourthwall checkout.
+{
+ let page=fs.readFileSync(output,'utf8');
+ const changes=[
+  {
+    "from": " const share=document.createElement('button');share.type='button';share.className='outlinebtn';share.textContent='COPY PRODUCT LINK';share.style.cssText='display:block;width:100%;margin-top:12px;padding:12px';\n share.addEventListener('click',async()=>{\n  const url=vaultProductLink(p.slug);\n  try{await navigator.clipboard.writeText(url);share.textContent='LINK COPIED';}catch(e){window.prompt('Copy this direct product link:',url);}\n });\n body.appendChild(share);",
+    "to": " const share=document.createElement('button');share.type='button';share.className='vault-share-icon';\n share.setAttribute('aria-label','Share product');share.title='Share product';\n share.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:10px;border:1px solid rgba(212,184,121,.42);border-radius:50%;background:transparent;color:#d4b879;cursor:pointer;flex:0 0 auto';\n share.innerHTML='<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"m8.7 10.5 6.6-4M8.7 13.5l6.6 4\"/></svg>';\n const shareRow=document.createElement('div');shareRow.style.cssText='display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 4px';\n shareRow.dataset.vaultShare='1';\n const feedback=document.createElement('span');feedback.setAttribute('role','status');feedback.style.cssText='font-size:12px;color:#d4b879';\n shareRow.append(feedback,share);body.prepend(shareRow);\n share.addEventListener('click',async()=>{\n  const url=vaultProductLink(p.slug);\n  if(typeof navigator.share==='function'){\n   try{await navigator.share({title:p.name,text:'THE VAULT EMPIRE',url});return}catch(e){if(e?.name==='AbortError')return;}\n  }\n  try{await navigator.clipboard.writeText(url);feedback.textContent='Link copied';setTimeout(()=>{feedback.textContent=''},2500);}catch(e){window.prompt('Copy this product link:',url);}\n });\n vaultTrack('ViewContent',{content_ids:[p.slug],content_name:p.name,content_type:'product'});",
+    "label": "compact share"
+  },
+  {
+    "from": "const KEY='vault_multi_cart_v033';",
+    "to": "const KEY='vault_multi_cart_v033';\nconst SIZE_KEY='vault_preferred_size_v1';\nconst normalizeSize=s=>String(s||'').trim().toUpperCase().replace(/\\s+/g,'');\nconst wearableSize=s=>/^(?:XXXS|XXS|XS|S|M|L|XL|[2-7]XL|XXL|XXXL|XXXXL|SMALL|MEDIUM|LARGE|X-LARGE)$/.test(normalizeSize(s));\nfunction getSizePreference(){try{return JSON.parse(localStorage.getItem(SIZE_KEY)||'{}')||{}}catch(e){return {}}}\nfunction rememberSize(p,size){if(!wearableSize(size))return;try{const pref=getSizePreference();pref[p.category||'apparel']=size;pref.last=size;localStorage.setItem(SIZE_KEY,JSON.stringify(pref))}catch(e){}}\nfunction vaultTrack(event,params){try{if(typeof window.fbq==='function')window.fbq('track',event,params)}catch(e){}}",
+    "label": "local size preference and event helper"
+  },
+  {
+    "from": "const id=o.value;const p=liveCatalog[Number(sel.dataset.catalogIndex)];if(!p)return;",
+    "to": "const id=o.value;const p=liveCatalog.find(x=>x.slug===sel.dataset.productSlug);if(!p||o.dataset.preview==='true'||$('vault-add-selection')?.disabled)return;\n rememberSize(p,o.dataset.size);",
+    "label": "stable product and selected variant"
+  },
+  {
+    "from": "save();$('vault-live-detail').close();showCart();msg('Added to THE VAULT cart.');",
+    "to": "save();vaultTrack('AddToCart',{content_ids:[p.slug],content_name:p.name,content_type:'product',contents:[{id:p.slug,quantity:1,item_price:Number(o.dataset.price)}],value:Number(o.dataset.price),currency:'USD'});$('vault-live-detail').close();showCart();msg('Added to THE VAULT cart.');",
+    "label": "confirmed add analytics"
+  },
+  {
+    "from": "$('vault-size-select').dataset.catalogIndex=i;",
+    "to": "$('vault-size-select').dataset.catalogIndex=i;$('vault-size-select').dataset.productSlug=p.slug;",
+    "label": "stable slug"
+  },
+  {
+    "from": "function populate(initial=false){\n  sel.replaceChildren();variants.filter(v=>!color||colorOf(v)===color).forEach(v=>{",
+    "to": "function populate(initial=false){\n  const previous=sel.selectedOptions[0]?.dataset.size;\n  const pref=getSizePreference();\n  const wanted=previous||pref[p.category||'apparel']||pref.last;\n  sel.replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose your size';placeholder.disabled=true;sel.appendChild(placeholder);\n  variants.filter(v=>!color||colorOf(v)===color).forEach(v=>{",
+    "label": "explicit size choice"
+  },
+  {
+    "from": "add.disabled=!sel.value;\n  const v=variants.find(v=>v.id===sel.value);",
+    "to": "const available=[...sel.options].filter(o=>o.value);\n  const preferred=available.find(o=>normalizeSize(o.dataset.size)===normalizeSize(wanted));\n  const oneSize=available.length===1&&/^one\\s*size$/i.test(available[0].dataset.size||'')?available[0]:null;\n  sel.value=(preferred||oneSize)?.value||'';\n  add.disabled=!sel.value;\n  status.textContent=preferred?(previous?'Size selected.':'Your preferred size is selected. Change it if needed.'):oneSize?'One size available.':'Choose your size to add to the cart.';\n  const v=variants.find(v=>v.id===sel.value);",
+    "label": "auto restore preferred size only if valid"
+  },
+  {
+    "from": "sel.onchange=()=>{const v=variants.find(v=>v.id===sel.value);if(picture&&imageOf(v))picture.src=imageOf(v);add.disabled=!v;};\n  populate(true);\n  status.textContent='Select your size and add to THE VAULT cart.';",
+    "to": "sel.onchange=()=>{const v=variants.find(v=>v.id===sel.value);if(picture&&imageOf(v))picture.src=imageOf(v);add.disabled=!v;status.textContent=v?'Size selected — ready to add to cart.':'Choose your size to add to the cart.';};\n  populate(true);",
+    "label": "size feedback"
+  },
+  {
+    "from": "if(data.access?.type && data.access.type!=='PUBLIC')throw Error('This product is not published.');",
+    "to": "if(!sel.isConnected||sel!==$('vault-size-select'))return;\n  if(data.access?.type && data.access.type!=='PUBLIC')throw Error('This product is not published.');",
+    "label": "stale modal response guard"
+  },
+  {
+    "from": "if(!result.id)throw Error('Checkout could not be created.');",
+    "to": "if(!result.id)throw Error('Checkout could not be created.');\n  vaultTrack('InitiateCheckout',{content_ids:cart.map(x=>x.slug),content_type:'product',num_items:cart.reduce((n,x)=>n+x.quantity,0),value:Number(cart.reduce((n,x)=>n+x.price*x.quantity,0).toFixed(2)),currency:'USD'});",
+    "label": "checkout handoff analytics"
+  },
+  {
+    "from": "if(/^(?:www\\.)?thevaultempire\\.com$|^warm-medovik-b368bb\\.netlify\\.app$/.test(location.hostname)){",
+    "to": "let vaultAudit=false;try{if(new URLSearchParams(location.search).get('vaultAudit')==='1')sessionStorage.setItem('vaultAudit','1');vaultAudit=sessionStorage.getItem('vaultAudit')==='1'}catch(e){}\nif(!vaultAudit&&/^(?:www\\.)?thevaultempire\\.com$|^warm-medovik-b368bb\\.netlify\\.app$/.test(location.hostname)){",
+    "label": "exclude QA sessions"
+  }
+];
+ for(const {from,to,label} of changes){if(page.split(from).length!==2)throw Error('Conversion patch anchor mismatch: '+label);page=page.replace(from,()=>to);}
+ fs.writeFileSync(output,page);
+ console.log('Compact native product share, remembered size and funnel events installed');
+}
