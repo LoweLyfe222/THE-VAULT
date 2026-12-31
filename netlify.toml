@@ -2,3 +2,107 @@
   command = "node --max-old-space-size=4096 assemble-site.js"
   publish = "."
   functions = "netlify/functions"
+
+# Repair the 17 legacy missing catalog mockup paths only.
+# Keep the original storefront HTML and existing client fallback unchanged.
+[[redirects]]
+  from = "/assets/imperial-meditation-saints-sinners-tee-red.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/e7322bad-050e-4429-8e08-6effe0aea76f.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-meditation-royale-with-gold-tee-white.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/cb8ad225-b9b0-4052-b8e1-97dc8a6f9af0.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-meditation-red-pill-royalty-tee-white.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/07df52ed-720f-43ee-acc1-a5864b85a7e5.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-meditation-who-ya-gonna-crown-tee-navy-blue.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/5cdb518a-5379-450d-8e9a-03dd286dc7e1.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-meditation-kings-in-black-tee-black.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/8880dfb7-5a69-47bd-a951-3f4dcca9ca27.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-meditation-ez-riders-tee-black.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/39879b68-504c-4921-a4f8-2a736266c688.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-meditation-the-world-is-ours-tee-black.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/09832374-a24d-4fe0-acb6-71e1633eafaa.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-meditation-the-royal-conspiracy-tee-red.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/8738ea3a-f31d-4c62-b475-c40e075020e9.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/meditating-monkey-crown-leaf-hoodie-royal-blue.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/c2f1bf5a-1bae-4d9c-a99a-9eaf9d9e7fa6.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/meditating-monkey-godfather-hoodie-olive-green.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/f820d0fe-f548-4b10-9cf5-136b08965b0e.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/survyval-krystle-clear-legacy-tee-teal.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/b539e945-e29c-442c-a7b4-8b8a1c2cbfae.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/survyval-crowned-queen-tee-pink.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/3ef9b3ef-78bf-4e65-a8c5-6e237bd0724b.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/im-dope-sealed-bag-hoodie-black.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/51c02557-cefe-473a-8617-f1eb10698348.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/im-dope-medical-hoodie-royal-blue.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/7c1edbfd-a8b2-4408-b2a1-ca827fa511b6.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/im-dope-bags-hoodie-black.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/8b7dc7bc-be7a-4a09-a54b-12c2ac1486ce.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/imperial-elaphant-royal-crown-hoodie-heather-gray.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/6271b4a7-0227-4718-86c8-2fbdf32a27c6.webp"
+  status = 302
+  force = false
+
+[[redirects]]
+  from = "/assets/im-dope-five-jars-hoodie-royal-blue.webp"
+  to = "https://cdn.fourthwall.com/customizations/sh_6c6d9b62-b4dd-4697-bb86-f9a76c908acf/4e68e93c-97ee-412b-9d23-784570bf3afd.webp"
+  status = 302
+  force = false
