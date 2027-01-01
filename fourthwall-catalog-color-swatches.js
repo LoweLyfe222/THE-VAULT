@@ -155,3 +155,5 @@
  }
  req('/products/'+SLUG).then(verify).then(b=>{bundle=b;mount();new MutationObserver(mount).observe(grid,{childList:true,subtree:true});if(new URL(location.href).searchParams.get('product')===SLUG)open();}).catch(()=>{});
 })();
+
+// Retry production deploy after credit recharge.
