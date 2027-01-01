@@ -85,13 +85,23 @@
   return b;
  }
  let bundle,dialog;
+ const KEY='vault_multi_cart_v033';
+ const readCart=()=>{try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return []}};
+ const offerFor=id=>bundle?.offers.find(o=>o.variants.some(v=>v.id===id&&valid(v)));
+ const selectedVariant=(o,id)=>o.variants.find(v=>v.id===id&&valid(v));
+ const eligibleLine=()=>{const lines=readCart();const eligible=lines.filter(x=>x.quantity>0&&!x.previewOnly&&offerFor(x.variantId));return eligible.length&&new Set(eligible.map(x=>offerFor(x.variantId).id)).size===1?eligible[eligible.length-1]:null;};
  const button=(text,handler)=>{const n=el('button',text,'width:100%;margin-top:10px');n.type='button';n.className='btnacid';n.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();handler();});return n;};
- async function open(){
+ async function open(context){
   if(dialog?.open)return;
+  if(!context?.variantId)context=null;
+  const cartDialog=document.getElementById('vault-cart-dialog');
+  const fromCart=!!context&&!!cartDialog?.open;
+  if(fromCart)cartDialog.close();
   if(dialog)dialog.remove();
   dialog=el('dialog',null,'background:#151515;color:#fff;border:1px solid #a78a51;border-radius:12px;width:min(92vw,480px);max-height:88vh;padding:18px;overflow:auto;box-sizing:border-box');
   document.body.append(dialog);
-  const close=el('button','CLOSE ×','float:right;color:#fff;background:transparent;border:1px solid #777;padding:8px;cursor:pointer');close.type='button';close.onclick=()=>dialog.close();dialog.append(close,el('h2','BPBP · COMPLETE THE LOOK','font-size:20px;margin:38px 0 8px'),el('p','Choose a size and color for each piece.','color:#ddd'));
+  const close=el('button',context?'NO THANKS ×':'CLOSE ×','float:right;color:#fff;background:transparent;border:1px solid #777;padding:8px;cursor:pointer');close.type='button';close.onclick=()=>dialog.close();dialog.append(close,el('h2','BPBP · COMPLETE THE LOOK','font-size:20px;margin:38px 0 8px'),el('p',context?'Upgrade your cart and save. Your original item stays in your cart if you decline.':'Choose a size and color for each piece.','color:#ddd'));
+  dialog.addEventListener('close',()=>{if(fromCart&&!cartDialog.open)cartDialog.showModal()},{once:true});
   const status=el('p','Checking live availability…','color:#d4b879');status.setAttribute('role','status');dialog.append(status);dialog.showModal();
   try{
    bundle=verify(await req('/products/'+SLUG));
@@ -105,11 +115,12 @@
     select.append(new Option('Select color and size',''));
     for(const v of offer.variants.filter(valid))select.append(new Option(v.attributes?.description||v.name,v.id));
     select.onchange=()=>{const v=offer.variants.find(v=>v.id===select.value);if(v?.images?.[0]?.url)img.src=v.images[0].url;refresh();};
+    if(context&&selectedVariant(offer,context.variantId)){select.value=context.variantId;select.disabled=true;const v=selectedVariant(offer,context.variantId);if(v.images?.[0]?.url)img.src=v.images[0].url;}
     field.append(label,select);row.append(img,field);form.append(row);chosen.push({offer,select});
    }
    const total=el('p',null,'font-size:22px;font-weight:700;color:#e0bc64');
    const savings=el('p',null,'color:#ddd;font-size:13px');
-   const pay=button('BUY BUNDLE · SECURE CHECKOUT',async()=>{
+   const pay=button(context?'ADD TO BUNDLE & CHECK OUT':'BUY BUNDLE · SECURE CHECKOUT',async()=>{
     pay.disabled=true;status.textContent='Verifying selection and creating checkout…';
     try{
      const fresh=verify(await req('/products/'+SLUG));
@@ -119,8 +130,22 @@
       return {variantId:variant.id,quantity:1,bundleId:fresh.id};
      });
      if(Number(fresh.price.value)!==Number(bundle.price.value))throw new Error('Bundle price changed. Reopen to review the new price.');
+     if(context){
+      const regular=readCart();let removed=false;const products=new Map();
+      for(const line of regular){
+       let qty=Number(line.quantity);if(!removed&&line.variantId===context.variantId&&qty>0){qty--;removed=true;}
+       if(qty===0)continue;
+       if(!Number.isInteger(qty)||qty<1||line.previewOnly||!line.slug||!line.variantId)throw new Error('Please review your regular cart before buying the bundle.');
+       if(!products.has(line.slug))products.set(line.slug,await req('/products/'+encodeURIComponent(line.slug)));
+       const p=products.get(line.slug),v=p.variants?.find(v=>v.id===line.variantId);
+       if(!valid(v)||p.access?.type!=='PUBLIC'||p.state?.type!=='AVAILABLE'||Math.abs(Number(v.unitPrice.value)-Number(line.price))>0.009)throw new Error('A regular cart item changed. Please review it before checkout.');
+       items.push({variantId:line.variantId,quantity:qty});
+      }
+      if(!removed)throw new Error('Your original item is no longer in the cart. Please reopen the offer.');
+     }
      const cart=await req('/carts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items})});
-     if(!cart.id||cart.items?.length!==2||!cart.items.every(i=>i.groupedBy?.bundleId===ID)||cart.items[0].groupedBy.groupedId!==cart.items[1].groupedBy.groupedId)throw new Error('Bundle checkout could not be verified. Please try again.');
+     const grouped=cart.items?.filter(i=>i.groupedBy?.bundleId===ID)||[];
+     if(!cart.id||grouped.length!==2||grouped[0].groupedBy.groupedId!==grouped[1].groupedBy.groupedId||cart.items.reduce((n,i)=>n+Number(i.quantity),0)!==items.reduce((n,i)=>n+i.quantity,0))throw new Error('Bundle checkout could not be verified. Please try again.');
      try{window.fbq?.('track','InitiateCheckout',{content_ids:[SLUG],content_type:'product',num_items:2,value:Number(fresh.price.value),currency:'USD'});}catch(_){}
      location.assign(url+'/checkout/?cartCurrency=USD&cartId='+encodeURIComponent(cart.id));
     }catch(e){status.textContent=e.message;pay.disabled=false;}
@@ -129,16 +154,21 @@
     total.textContent=money(bundle.price.value);
     const selected=chosen.map(({offer,select})=>offer.variants.find(v=>v.id===select.value));
     pay.disabled=!selected.every(valid);
-    savings.textContent=pay.disabled?'Select both pieces to continue.':'Save '+money(selected.reduce((a,v)=>a+Number(v.unitPrice.value),0)-Number(bundle.price.value))+' versus buying separately.';
+    const base=context&&selected.find(v=>v?.id===context.variantId);
+    const other=selected.find(v=>v&&v.id!==context?.variantId);
+    const saving=!pay.disabled?selected.reduce((a,v)=>a+Number(v.unitPrice.value),0)-Number(bundle.price.value):0;
+    savings.textContent=pay.disabled?(base?'Add the '+(offerFor(base.id).name.includes('Hoodie')?'tee':'hoodie')+' for '+money(Number(bundle.price.value)-Number(base.unitPrice.value))+' more. Choose your size and color.':'Select both pieces to continue.'):(base&&other?'Add for '+money(Number(bundle.price.value)-Number(base.unitPrice.value))+' more. ':'')+'Save '+money(saving)+' versus buying separately.';
+    pay.disabled=pay.disabled||saving<0;
    }
-   form.append(total,savings,pay,el('p','Bundle checkout is separate from your regular cart. Shipping and tax calculated at checkout.','font-size:12px;color:#bbb'));
+   form.append(total,savings,pay,el('p',context?'Your other cart items will be included at checkout. Shipping and tax calculated there.':'Bundle checkout is separate from your regular cart. Shipping and tax calculated at checkout.','font-size:12px;color:#bbb'));
    dialog.insertBefore(form,status);status.textContent='';refresh();
   }catch(e){status.textContent=e.message;const link=el('a','View bundle on Fourthwall','color:#d4b879');link.href=url+'/products/'+SLUG;dialog.append(link);}
  }
  function mount(){
   if(!bundle)return;
   const cards=[...grid.querySelectorAll('article')].filter(card=>card.id!=='vault-bpbp-bundle');
-  const related=cards.filter(card=>[...card.querySelectorAll('h3,strong')].some(x=>/^(?:#1 Rule Hoodie|Rule #1 Tee|Block Letter j@1 RULE)$/i.test(x.textContent.trim())));
+  for(const card of cards){if([...card.querySelectorAll('h3,strong')].some(x=>x.textContent.trim()==='BPBP Bundle — Complete the Look')){card.hidden=true;card.style.setProperty('display','none','important');}}
+  const related=cards.filter(card=>[...card.querySelectorAll('h3,strong')].some(x=>/^(?:#1 Rule Hoodie|Rule #1 Tee)$/i.test(x.textContent.trim())));
   const existing=grid.querySelector('#vault-bpbp-bundle');
   if(!related.length){existing?.remove();return;}
   if(!existing){
@@ -153,7 +183,27 @@
    const cta=button('COMPLETE THE LOOK · '+money(bundle.price.value),open);cta.dataset.bpbpUpsell='1';cta.className='addcart';card.append(cta);
   }
  }
- req('/products/'+SLUG).then(verify).then(b=>{bundle=b;mount();new MutationObserver(mount).observe(grid,{childList:true,subtree:true});if(new URL(location.href).searchParams.get('product')===SLUG)open();}).catch(()=>{});
+ document.addEventListener('click',e=>{
+  if(!e.target.closest('#vault-add-selection')||!bundle)return;
+  const id=document.getElementById('vault-size-select')?.value;
+  if(!id||!offerFor(id))return;
+  const before=readCart().find(x=>x.variantId===id)?.quantity||0;
+  setTimeout(()=>{
+   const after=readCart().find(x=>x.variantId===id);
+   if(after?.quantity>before&&eligibleLine()&&document.getElementById('vault-cart-dialog')?.open)open(after);
+  },0);
+ },true);
+ function mountCart(){
+   const area=document.getElementById('vault-cart-lines');if(!area||!bundle)return;
+   const line=eligibleLine();const existing=document.getElementById('vault-bpbp-cart-offer');
+   if(!line){existing?.remove();return;}
+   const offer=offerFor(line.variantId),v=selectedVariant(offer,line.variantId),other=bundle.offers.find(o=>o.id!==offer.id);
+   if(!v||!other)return;
+   const text='Complete the look: add '+(other.name.includes('Hoodie')?'the hoodie':'the tee')+' for '+money(Number(bundle.price.value)-Number(v.unitPrice.value))+' more';
+   if(existing?.dataset.variant===line.variantId&&existing.textContent===text)return;
+   existing?.remove();const cta=button(text,()=>open(eligibleLine()));cta.id='vault-bpbp-cart-offer';cta.dataset.variant=line.variantId;area.after(cta);
+ }
+ req('/products/'+SLUG).then(verify).then(b=>{bundle=b;mount();new MutationObserver(mount).observe(grid,{childList:true,subtree:true});mountCart();const area=document.getElementById('vault-cart-lines');if(area)new MutationObserver(mountCart).observe(area,{childList:true,subtree:true});if(new URL(location.href).searchParams.get('product')===SLUG)open();}).catch(()=>{});
 })();
 
 // Retry production deploy after credit recharge.
