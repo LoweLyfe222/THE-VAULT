@@ -673,3 +673,15 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
  fs.writeFileSync(output,page);
  console.log('SURVYVAL INTELLIGENCE first-party signals installed; no dashboard data published');
 }
+
+
+// Owner analytics: a navigation-only shortcut to the independently authenticated private Page.
+// Do not embed or fetch private metrics or trust the existing browser-only demo gate.
+{
+ const ownerPage=fs.readFileSync(output,'utf8');
+ const anchor="<dialog id=\"ownerDialog\"><div class=\"modalhead\"><h2>OWNER CONTROL ROOM</h2><button class=\"x\" id=\"closeDialog\" aria-label=\"Close\">×</button></div><div class=\"modalbody\">";
+ const markup="<section id=\"vault-intelligence-owner\" aria-label=\"Private owner analytics\" style=\"border:1px solid #b6a16a;border-radius:8px;padding:14px;margin:0 0 14px\"><h3 style=\"margin:0 0 6px;color:#d4b879\">VAULT INTELLIGENCE</h3><p style=\"margin:0 0 12px;color:#aaa;font-size:12px\">Private sales and storefront analytics. Sign in to your authorized ChatGPT account.</p><a class=\"outlinebtn\" href=\"https://chatgpt.com/space/page_397e8959e37c8191b0e499371737fa6f\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"display:inline-block;text-decoration:none;max-width:100%\">OPEN OWNER DASHBOARD ↗</a></section>";
+ if(ownerPage.split(anchor).length!==2 || ownerPage.includes('id="vault-intelligence-owner"')) throw Error('Owner intelligence insertion anchor mismatch');
+ fs.writeFileSync(output,ownerPage.replace(anchor,()=>anchor+markup));
+ console.log('Private owner dashboard shortcut installed; no metrics exposed or checkout changed');
+}
