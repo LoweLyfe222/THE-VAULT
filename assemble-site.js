@@ -669,7 +669,7 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
  const source=fs.readFileSync(path.join(root,'vault-insights.js'),'utf8');
  if(page.split('</head>').length!==2||/<\/script/i.test(source))throw Error('Intelligence script guard failed');
  page=page.replace('</head>',()=>'<script>'+source+'</script></head>');
- for(const name of ['vault-insights','vault-insights-qa']){const dir=path.join(root,name);fs.mkdirSync(dir,{recursive:true});for(const ev of ['session','page','view','cart','checkout','share'])fs.writeFileSync(path.join(dir,ev+'.txt'),'OK\n');}
+ for(const name of ['vault-insights','vault-insights-qa']){const dir=path.join(root,name);fs.mkdirSync(dir,{recursive:true});for(const ev of ['session','page','view','cart','checkout','share','active'])fs.writeFileSync(path.join(dir,ev+'.txt'),'OK\n');}
  fs.writeFileSync(output,page);
  console.log('SURVYVAL INTELLIGENCE first-party signals installed; no dashboard data published');
 }
