@@ -311,7 +311,8 @@ const bpListAnchor='const listing=await published();';
 if(bpDirect.split(bpListAnchor).length!==2)throw Error('BPBP direct listing anchor mismatch');
 bpDirect=bpDirect.replace(bpListAnchor,()=>String.raw`
   const listing=await published().catch(()=>[]);
-  for(const slug of ['rule-1-tee','block-letter-j-1-rule','survyval-land-shark-edition-graphic-tee','survyval-land-shark-overlook-hotel-edition-graphic-tee','survyval-land-shark-sakura-dynasty-edition-tee']){
+  for(let i=listing.length-1;i>=0;i--){if(['bpbp-back-print-hoodie','bpbp-back-print-tee'].includes(listing[i].slug)||['64788509-290c-4d2d-89e9-29737c032e12','9b8584ac-913b-496a-9994-011e8dd031ca'].includes(listing[i].id))listing.splice(i,1);}
+  for(const slug of ['bpbp-srvl-rule-1-back-print-hoodie','bpbp-srvl-rule-1-back-print-tee','rule-1-tee','block-letter-j-1-rule','survyval-land-shark-edition-graphic-tee','survyval-land-shark-overlook-hotel-edition-graphic-tee','survyval-land-shark-sakura-dynasty-edition-tee']){
    if(listing.some(p=>p.slug===slug))continue;
    try{
     const raw=await fw('/products/'+encodeURIComponent(slug));
@@ -545,7 +546,7 @@ console.log('Published catalog consolidated: complete pagination, de-duplication
     for(const p of liveCatalog){const views=backFirst.get(p.slug);if(views?.length>1&&views[0]===p.image)p.backFirstImage=views[1];}}
    /* vault published catalog ready */ renderProducts();`,'bomber assignment');
  jx("const data=await fw('/products/'+encodeURIComponent(p.slug));",String.raw`const data=await fw('/products/'+encodeURIComponent(p.slug));
-  if((data?.id==='3c953106-86c8-4692-8761-5fdbaaba02a2'||["c5657292-a915-47ce-bdfb-48e23bb55175","2d14653d-3175-476f-a5c9-27b9e2afff06","a4428fb4-b142-4793-b9f2-a497893b2b9c","b9e46e4f-ab5b-48a5-adb6-524ac91a45d6","c408abcc-3533-4d70-bb4f-0969e537a8e3","6db8a4e2-ae2c-494f-b0da-33fc781bf269","2a01d113-ab1b-484f-82cb-bd2e26527328","33edc63c-9d1d-4ab9-9c23-696d6de60ea6"].includes(data?.id))&&sel.isConnected){
+  if((['bpbp-srvl-rule-1-back-print-hoodie','bpbp-srvl-rule-1-back-print-tee'].includes(p.slug)||data?.id==='3c953106-86c8-4692-8761-5fdbaaba02a2'||["c5657292-a915-47ce-bdfb-48e23bb55175","2d14653d-3175-476f-a5c9-27b9e2afff06","a4428fb4-b142-4793-b9f2-a497893b2b9c","b9e46e4f-ab5b-48a5-adb6-524ac91a45d6","c408abcc-3533-4d70-bb4f-0969e537a8e3","6db8a4e2-ae2c-494f-b0da-33fc781bf269","2a01d113-ab1b-484f-82cb-bd2e26527328","33edc63c-9d1d-4ab9-9c23-696d6de60ea6"].includes(data?.id))&&sel.isConnected){
    const body=document.getElementById('vault-live-body'),picture=body?.querySelector('img');
    // Fourthwall repeats the same six views per size: front, back, then four angles.
    const urls=[...new Set((data.images||[]).map(x=>x?.url).filter(u=>typeof u==='string'&&/^https:\/\//.test(u)))].slice(0,6);
