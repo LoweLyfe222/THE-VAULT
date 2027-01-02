@@ -1,5 +1,5 @@
 // SURVYVAL INTELLIGENCE — anonymous first-party storefront signals.
-// No personal identifiers, no cart contents, no address, no payment data.
+// V2: short-lived random tab session key; no persistent visitor identifier, fingerprint, address or payment data.
 (()=>{'use strict';
  const host=location.hostname;
  if(!/^(?:www\.)?thevaultempire\.com$|^warm-medovik-b368bb\.netlify\.app$/.test(host))return;
@@ -8,7 +8,7 @@
  let qa=q.get('vaultAudit')==='1';
  try{if(qa)sessionStorage.setItem('vaultAudit','1');qa=qa||sessionStorage.getItem('vaultAudit')==='1'}catch(e){}
  const root=qa?'/vault-insights-qa/':'/vault-insights/';
- const key=qa?'vault_insights_qa_v1':'vault_insights_v1';
+ const key=qa?'vault_insights_qa_v2':'vault_insights_v2';
  const sources=new Set(['tiktok','instagram','facebook','youtube','google','bing','email','direct','shared','other']);
  function source(){
   const s=(q.get('utm_source')||'').toLowerCase();
@@ -26,25 +26,26 @@
  }
  function campaign(){const c=(q.get('utm_campaign')||'').toLowerCase();return /^vault-[a-z][a-z0-9-]{1,48}$/.test(c)?c:''}
  const product=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]{0,150}$/.test(s)?s:'';
- function restore(){try{const v=JSON.parse(sessionStorage.getItem(key)||'null');return v&&Number.isFinite(v.last)&&sources.has(v.source)?v:null}catch(e){return null}}
+ function restore(){try{const v=JSON.parse(sessionStorage.getItem(key)||'null');return v&&Number.isFinite(v.last)&&sources.has(v.source)&&/^[a-f0-9]{24}$/.test(v.sid)?v:null}catch(e){return null}}
+ function sessionId(){return Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('')}
  let state=restore();
  function save(){try{sessionStorage.setItem(key,JSON.stringify(state))}catch(e){}}
  function ping(event,p='',first=false){
-  const params=new URLSearchParams({s:state.source});if(state.campaign)params.set('c',state.campaign);if(product(p))params.set('p',p);
+  const params=new URLSearchParams({s:state.source,v:'2',sid:state.sid});if(state.campaign)params.set('c',state.campaign);if(product(p))params.set('p',p);
   if(first)params.set('first','1');
   try{fetch(root+event+'.txt?'+params,{method:'GET',cache:'no-store',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}catch(e){}
  }
  function active(){
   const now=Date.now();
   if(!state||now-state.last>30*60*1000){
-   state={last:now,source:source(),campaign:campaign(),cart:false,checkout:false};
+   state={last:now,sid:sessionId(),source:source(),campaign:campaign(),cart:false,checkout:false};
    ping('session');
   }
   state.last=now;save();
  }
  window.vaultInsight=(event,params={})=>{
   try{
-   if(!['page','view','cart','checkout','share'].includes(event))return;
+   if(!['page','view','cart','checkout','share','active'].includes(event))return;
    active();
    const p=product(params.content_ids?.[0]);
    if(event==='cart'||event==='checkout'){
@@ -52,8 +53,15 @@
    }else ping(event,p);
   }catch(e){}
  };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.vaultInsight('page'),{once:true});
- else window.vaultInsight('page');
+ // A visible tab with recent input emits at most one active signal every two minutes.
+ // Do not count hidden or idle tabs indefinitely; no click coordinates or input values are collected.
+ let lastActivity=Date.now(), lastPulse=0;
+ for(const name of ['pointerdown','keydown','touchstart','scroll'])window.addEventListener(name,()=>{lastActivity=Date.now()},{passive:true});
+ function pulse(){const now=Date.now();if(document.visibilityState!=='visible'||now-lastActivity>5*60*1000||now-lastPulse<120000)return;lastPulse=now;window.vaultInsight('active')}
+ function pageReady(){window.vaultInsight('page');pulse()}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pageReady,{once:true});else pageReady();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){lastActivity=Date.now();pulse()}});
+ setInterval(pulse,120000);
 })();
 
 
